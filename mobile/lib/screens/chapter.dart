@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api.dart';
 
 class ChapterScreen extends StatefulWidget {
@@ -36,7 +35,7 @@ class _ChapterScreenState extends State<ChapterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final loggedIn = Supabase.instance.client.auth.currentUser != null;
+    final loggedIn = Session.I.loggedIn;
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: Column(children: [

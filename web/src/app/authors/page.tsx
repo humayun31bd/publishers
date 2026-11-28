@@ -1,14 +1,14 @@
 import Link from 'next/link';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { listAuthors } from '@/lib/books';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Authors' };
 
 export default async function Authors() {
-  const { data } = await supabaseAdmin().from('authors').select('slug, pen_name, photo_url, bio, verified').order('pen_name');
+  const data = await listAuthors();
   return (
     <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-      {(data ?? []).map((a) => (
+      {data.map((a) => (
         <Link key={a.slug} href={`/authors/${a.slug}`} className="card flex gap-3 p-4">
           <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-stone-200">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -20,6 +20,7 @@ export default async function Authors() {
           </div>
         </Link>
       ))}
+      {!data.length && <p className="text-stone-500">No authors yet.</p>}
     </div>
   );
 }

@@ -9,3 +9,4 @@ mobile/.dart_tool
 build.log
 mobile/.flutter-plugins*
 *.output
+web/storage/

@@ -11,6 +11,6 @@ export const GET = handle(async (_req: Request, { params }: { params: Promise<{ 
   const access = await canRead(user?.id ?? null, res.book.id);
   if (res.book.status !== 'published' && access.reason !== 'author' && access.reason !== 'admin')
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const { user_id: _omit, ...author } = (res.book as any).authors ?? {};
-  return NextResponse.json({ book: { ...res.book, authors: author }, toc: res.toc, access });
+  const { owner_id: _o, ...book } = res.book;
+  return NextResponse.json({ book, toc: res.toc, access });
 });

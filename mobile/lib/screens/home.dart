@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api.dart';
 import 'book_detail.dart';
 import 'scanner.dart';
@@ -24,12 +23,12 @@ class _HomeShellState extends State<HomeShell> {
         actions: [
           IconButton(icon: const Icon(Icons.qr_code_scanner), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScannerScreen()))),
           IconButton(
-            icon: Icon(Supabase.instance.client.auth.currentUser == null ? Icons.login : Icons.logout),
+            icon: Icon(!Session.I.loggedIn ? Icons.login : Icons.logout),
             onPressed: () async {
-              if (Supabase.instance.client.auth.currentUser == null) {
+              if (!Session.I.loggedIn) {
                 await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
               } else {
-                await Supabase.instance.client.auth.signOut();
+                await Session.I.clear();
               }
               setState(() {});
             },
@@ -108,7 +107,7 @@ class LibraryTab extends StatelessWidget {
   const LibraryTab({super.key});
   @override
   Widget build(BuildContext context) {
-    if (Supabase.instance.client.auth.currentUser == null) return const Center(child: Text('Login to see your library'));
+    if (!Session.I.loggedIn) return const Center(child: Text('Login to see your library'));
     return FutureBuilder(
       future: Api.get('/api/library'),
       builder: (_, s) {

@@ -1,15 +1,14 @@
 import { notFound } from 'next/navigation';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { getAuthorBySlug } from '@/lib/books';
 import BookCard from '@/components/BookCard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AuthorProfile({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const db = supabaseAdmin();
-  const { data: a } = await db.from('authors').select('*').eq('slug', slug).maybeSingle();
-  if (!a) notFound();
-  const { data: books } = await db.from('books').select('id, slug, title, cover_url, price_minor').eq('author_id', a.id).eq('status', 'published');
+  const r = await getAuthorBySlug(slug);
+  if (!r) notFound();
+  const { author: a, books } = r;
   const socials = Object.entries((a.socials ?? {}) as Record<string, string>).filter(([, v]) => v);
   return (
     <div className="space-y-6">
@@ -32,7 +31,7 @@ export default async function AuthorProfile({ params }: { params: Promise<{ slug
           {a.bio && <p className="text-lg">{a.bio}</p>}
           {a.biography_long && <div className="card whitespace-pre-wrap p-5 leading-relaxed">{a.biography_long}</div>}
           <h2 className="text-xl font-semibold">Books by {a.pen_name}</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{(books ?? []).map((b) => <BookCard key={b.id} b={b} />)}</div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{books.map((b: any) => <BookCard key={b.id} b={b} />)}</div>
         </div>
         <aside className="card space-y-4 p-5 text-sm">
           {!!a.genres?.length && <div><b>Genres</b><div className="mt-1 flex flex-wrap gap-1">{a.genres.map((g: string) => <span key={g} className="rounded bg-brand/10 px-2 py-0.5">{g}</span>)}</div></div>}

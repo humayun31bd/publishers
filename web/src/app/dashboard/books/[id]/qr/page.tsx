@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { getUser } from '@/lib/auth';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { getUser, isUuid } from '@/lib/auth';
+import { one, q } from '@/lib/db';
 import { bookQrUrl, chapterQrUrl, qrDataUrl } from '@/lib/qr';
 import PrintButton from '@/components/PrintButton';
 
@@ -10,10 +10,10 @@ export const dynamic = 'force-dynamic';
 export default async function QrSheet({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getUser();
-  const db = supabaseAdmin();
-  const { data: book } = await db.from('books').select('id, title, authors(user_id, pen_name)').eq('id', id).maybeSingle();
-  if (!book || !user || ((book as any).authors?.user_id !== user.id && user.role !== 'admin')) notFound();
-  const { data: chapters } = await db.from('chapters').select('id, position, title').eq('book_id', id).order('position');
+  if (!isUuid(id)) notFound();
+  const book = await one(`select b.id, b.title, json_build_object('user_id', a.user_id, 'pen_name', a.pen_name) as authors from books b join authors a on a.id = b.author_id where b.id = $1`, [id]);
+  if (!book || !user || (book.authors?.user_id !== user.id && user.role !== 'admin')) notFound();
+  const chapters = await q('select id, position, title from chapters where book_id = $1 order by position', [id]);
   const bookQr = await qrDataUrl(bookQrUrl(id));
   const chQr = await Promise.all((chapters ?? []).map(async (c) => ({ ...c, qr: await qrDataUrl(chapterQrUrl(c.id)) })));
   return (

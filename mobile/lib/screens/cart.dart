@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 
@@ -17,7 +16,7 @@ class _CartScreenState extends State<CartScreen> {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    if (Supabase.instance.client.auth.currentUser == null) return;
+    if (!Session.I.loggedIn) return;
     try { final j = await Api.get('/api/cart'); setState(() => data = j); } catch (e) { setState(() => err = '$e'); }
   }
 
@@ -30,7 +29,7 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (Supabase.instance.client.auth.currentUser == null) return const Center(child: Text('Login to use the cart'));
+    if (!Session.I.loggedIn) return const Center(child: Text('Login to use the cart'));
     if (data == null) return Center(child: err != null ? Text(err!) : const CircularProgressIndicator());
     final items = data!['items'] as List;
     return RefreshIndicator(

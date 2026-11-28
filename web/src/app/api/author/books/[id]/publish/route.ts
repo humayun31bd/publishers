@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ownBook } from '@/lib/ownership';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { q, tx } from '@/lib/db';
 import { handle } from '@/lib/http';
 import { HttpError } from '@/lib/auth';
 import { hashBook, hashChapter, signHash } from '@/lib/signature';
@@ -9,22 +9,15 @@ import { bookQrUrl, chapterQrUrl } from '@/lib/qr';
 /** Digitally signs every chapter + the whole book, then publishes. */
 export const POST = handle(async (_req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const { book } = await ownBook(id);
-  const db = supabaseAdmin();
-  const { data: chapters } = await db.from('chapters').select('id, title, pages, position').eq('book_id', id).order('position');
-  if (!chapters?.length) throw new HttpError(400, 'Upload a manuscript first');
-  const hashes: string[] = [];
-  for (const c of chapters) {
-    const h = hashChapter(c.title, c.pages as string[]);
-    hashes.push(h);
-    await db.from('chapters').update({ content_hash: h, signature: signHash(h) }).eq('id', c.id);
-  }
+  await ownBook(id);
+  const chapters = await q<{ id: string; title: string; pages: string[] }>('select id, title, pages from chapters where book_id = $1 order by position', [id]);
+  if (!chapters.length) throw new HttpError(400, 'Upload a manuscript first');
+  const hashes = chapters.map((c) => hashChapter(c.title, c.pages));
   const bookHash = hashBook(id, hashes);
-  const now = new Date().toISOString();
-  await db.from('books').update({
-    content_hash: bookHash, signature: signHash(bookHash), signed_at: now,
-    status: 'published', published_at: book.published_at ?? now,
-  }).eq('id', id);
+  await tx(async (c) => {
+    for (let i = 0; i < chapters.length; i++) await c.query('update chapters set content_hash = $2, signature = $3 where id = $1', [chapters[i].id, hashes[i], signHash(hashes[i])]);
+    await c.query(`update books set content_hash = $2, signature = $3, signed_at = now(), status = 'published', published_at = coalesce(published_at, now()), updated_at = now() where id = $1`, [id, bookHash, signHash(bookHash)]);
+  });
   return NextResponse.json({
     published: true,
     content_hash: bookHash,

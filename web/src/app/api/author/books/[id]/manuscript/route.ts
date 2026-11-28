@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { ownBook } from '@/lib/ownership';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { tx } from '@/lib/db';
 import { handle } from '@/lib/http';
 import { HttpError } from '@/lib/auth';
 import { paginate, splitChapters } from '@/lib/paginate';
+import { savePrivate } from '@/lib/storage';
 
 /**
  * Upload manuscript (.docx / .txt / .md) as multipart "file", or JSON {chapters:[{title, body}]}.
@@ -11,7 +12,7 @@ import { paginate, splitChapters } from '@/lib/paginate';
  */
 export const POST = handle(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const { book } = await ownBook(id);
+  await ownBook(id);
   let parts: { title: string; body: string }[];
   const ct = req.headers.get('content-type') || '';
   if (ct.includes('multipart/form-data')) {
@@ -27,20 +28,19 @@ export const POST = handle(async (req: Request, { params }: { params: Promise<{ 
     } else if (/\.(txt|md)$/i.test(file.name)) {
       text = buf.toString('utf8');
     } else throw new HttpError(415, 'Upload .docx, .txt or .md');
-    // keep private original for the author/admin only
-    await supabaseAdmin().storage.from('manuscripts').upload(`${id}/${Date.now()}-${file.name}`, buf, { upsert: false });
+    await savePrivate(`manuscripts/${id}`, file.name, buf);
     parts = splitChapters(text);
   } else {
     const body = (await req.json()) as { chapters?: { title: string; body: string }[] };
     if (!body.chapters?.length) throw new HttpError(400, 'chapters required');
     parts = body.chapters;
   }
-  const db = supabaseAdmin();
-  await db.from('chapters').delete().eq('book_id', id);
-  const rows = parts.map((p, i) => ({ book_id: id, position: i + 1, title: p.title.slice(0, 200), pages: paginate(p.body) }));
-  const { error } = await db.from('chapters').insert(rows);
-  if (error) throw error;
+  const rows = parts.map((p, i) => ({ position: i + 1, title: p.title.slice(0, 200), pages: paginate(p.body) }));
   const pageCount = rows.reduce((s, r) => s + r.pages.length, 0);
-  await db.from('books').update({ page_count: pageCount, status: book.status === 'published' ? 'draft' : book.status, signature: null, content_hash: null }).eq('id', id);
+  await tx(async (c) => {
+    await c.query('delete from chapters where book_id = $1', [id]);
+    for (const r of rows) await c.query('insert into chapters (book_id, position, title, pages) values ($1,$2,$3,$4)', [id, r.position, r.title, JSON.stringify(r.pages)]);
+    await c.query(`update books set page_count = $2, signature = null, content_hash = null, status = case when status = 'published' then 'draft' else status end, updated_at = now() where id = $1`, [id, pageCount]);
+  });
   return NextResponse.json({ chapters: rows.map((r) => ({ title: r.title, pages: r.pages.length })), page_count: pageCount });
 });

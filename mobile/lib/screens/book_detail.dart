@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api.dart';
 import 'reader.dart';
 import 'chapter.dart';
@@ -17,7 +16,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   late Future<dynamic> f = Api.get('/api/books/${widget.idOrSlug}');
 
   Future<void> addToCart(String id) async {
-    if (Supabase.instance.client.auth.currentUser == null) {
+    if (!Session.I.loggedIn) {
       await Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
       return;
     }

@@ -1,25 +1,23 @@
 import { NextResponse } from 'next/server';
 import { requireAuthor, HttpError } from '@/lib/auth';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { one, q } from '@/lib/db';
 import { handle, slugify } from '@/lib/http';
 import { BookInput } from '@/lib/schemas';
 
 export const GET = handle(async () => {
   const { author } = await requireAuthor();
   if (!author) return NextResponse.json({ books: [] });
-  const { data } = await supabaseAdmin().from('books').select('*').eq('author_id', author.id).order('created_at', { ascending: false });
-  return NextResponse.json({ books: data });
+  return NextResponse.json({ books: await q('select * from books where author_id = $1 order by created_at desc', [author.id]) });
 });
 
 export const POST = handle(async (req: Request) => {
   const { author } = await requireAuthor();
   if (!author) throw new HttpError(403, 'Create your author profile first');
-  const { price_bdt, cover_url, ...b } = BookInput.parse(await req.json());
-  const { data, error } = await supabaseAdmin()
-    .from('books')
-    .insert({ ...b, cover_url: cover_url || null, price_minor: Math.round(price_bdt * 100), author_id: author.id, slug: slugify(b.title) })
-    .select()
-    .single();
-  if (error) throw error;
-  return NextResponse.json({ book: data }, { status: 201 });
+  const b = BookInput.parse(await req.json());
+  const book = await one(
+    `insert into books (author_id, slug, title, subtitle, description, language, isbn, cover_url, price_minor, preview_pages, category_id)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
+    [author.id, slugify(b.title), b.title, b.subtitle ?? null, b.description ?? null, b.language, b.isbn ?? null, b.cover_url || null, Math.round(b.price_bdt * 100), b.preview_pages, b.category_id ?? null],
+  );
+  return NextResponse.json({ book }, { status: 201 });
 });

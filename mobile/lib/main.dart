@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'api.dart';
 import 'screens/home.dart';
-
-const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://placeholder.supabase.co');
-const supabaseAnon = String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: 'placeholder');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnon);
+  await Session.I.load();
   runApp(const ArggApp());
 }
 

@@ -7,16 +7,17 @@
     "build": "next build",
     "start": "next start -p 3010",
     "test": "vitest run",
-    "keys": "node scripts/gen-keys.mjs"
+    "keys": "node scripts/gen-keys.mjs",
+    "db:migrate": "node scripts/migrate.mjs ../db/migrations",
+    "db:seed": "node scripts/seed.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.0",
-    "@supabase/ssr": "^0.5.2",
-    "@supabase/supabase-js": "^2.49.0",
     "ai": "^5.0.0",
     "mammoth": "^1.9.0",
     "next": "15.2.4",
     "nodemailer": "^6.10.0",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "19.0.0",
     "react-dom": "19.0.0",
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@types/node": "^22.13.9",
     "@types/nodemailer": "^6.4.17",
+    "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.5",
     "@types/react": "19.0.10",
     "@types/react-dom": "19.0.4",

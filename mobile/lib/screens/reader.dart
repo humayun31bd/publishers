@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:screen_protector/screen_protector.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api.dart';
 
 /// Protected page-flip reader. Screenshots/recording blocked (Android FLAG_SECURE, iOS capture blur).
@@ -65,7 +64,7 @@ class _ReaderScreenState extends State<ReaderScreen> with SingleTickerProviderSt
       setState(() => locked = null);
     } on ApiException catch (e) {
       setState(() => locked = e.status == 402
-          ? (Supabase.instance.client.auth.currentUser == null ? 'Login & purchase to continue' : 'Purchase this book to continue')
+          ? (!Session.I.loggedIn ? 'Login & purchase to continue' : 'Purchase this book to continue')
           : e.message);
     }
   }

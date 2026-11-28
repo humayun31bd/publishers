@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { supabaseAdmin } from '@/lib/supabase/server';
-import { getUser } from '@/lib/auth';
+import { one } from '@/lib/db';
+import { getUser, isUuid } from '@/lib/auth';
 import { qrDataUrl, chapterQrUrl } from '@/lib/qr';
 import Comments from '@/components/Comments';
 
@@ -9,8 +9,12 @@ export const dynamic = 'force-dynamic';
 
 export default async function ChapterPage({ params }: { params: Promise<{ slug: string; chapterId: string }> }) {
   const { slug, chapterId } = await params;
-  const db = supabaseAdmin();
-  const { data: c } = await db.from('chapters').select('id, title, position, signature, books(id, slug, title, status)').eq('id', chapterId).maybeSingle();
+  if (!isUuid(chapterId)) notFound();
+  const c = await one(
+    `select c.id, c.title, c.position, c.signature, json_build_object('id', b.id, 'slug', b.slug, 'title', b.title, 'status', b.status) as books
+     from chapters c join books b on b.id = c.book_id where c.id = $1`,
+    [chapterId],
+  );
   const book: any = c?.books;
   if (!c || book?.slug !== slug || book.status !== 'published') notFound();
   const user = await getUser();

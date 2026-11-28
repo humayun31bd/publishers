@@ -1,15 +1,14 @@
 import { NextRequest } from 'next/server';
 import { bookQrUrl, chapterQrUrl, qrPng, qrSvg } from '@/lib/qr';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { one } from '@/lib/db';
+import { isUuid } from '@/lib/auth';
 import { handle } from '@/lib/http';
 
 /** GET /api/qr/book/{id}?format=svg|png  or  /api/qr/chapter/{id} */
 export const GET = handle(async (req: NextRequest, { params }: { params: Promise<{ kind: string; id: string }> }) => {
   const { kind, id } = await params;
-  if (kind !== 'book' && kind !== 'chapter') return new Response('Bad kind', { status: 400 });
-  const table = kind === 'book' ? 'books' : 'chapters';
-  const { data } = await supabaseAdmin().from(table).select('id').eq('id', id).maybeSingle();
-  if (!data) return new Response('Not found', { status: 404 });
+  if ((kind !== 'book' && kind !== 'chapter') || !isUuid(id)) return new Response('Bad request', { status: 400 });
+  if (!(await one(`select 1 from ${kind === 'book' ? 'books' : 'chapters'} where id = $1`, [id]))) return new Response('Not found', { status: 404 });
   const url = kind === 'book' ? bookQrUrl(id) : chapterQrUrl(id);
   const headers = { 'Cache-Control': 'public, max-age=86400' };
   if (req.nextUrl.searchParams.get('format') === 'png') {

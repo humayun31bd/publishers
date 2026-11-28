@@ -3,7 +3,7 @@ import { generateText } from 'ai';
 import { anthropic } from '@ai-sdk/anthropic';
 import { z } from 'zod';
 import { getUser } from '@/lib/auth';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { one } from '@/lib/db';
 import { sendMail, SUPPORT_EMAIL } from '@/lib/mail';
 import { rateLimit } from '@/lib/rate-limit';
 import { handle } from '@/lib/http';
@@ -39,11 +39,11 @@ export const POST = handle(async (req: Request) => {
   const escalate = reply.includes('[ESCALATE]');
   reply = reply.replace('[ESCALATE]', '').trim();
   const transcript = [...messages, { role: 'assistant', content: reply }];
-  const db = supabaseAdmin();
   let id = ticket_id;
-  if (id) await db.from('support_tickets').update({ transcript, status: escalate ? 'escalated' : 'open' }).eq('id', id);
+  const status = escalate ? 'escalated' : 'open';
+  if (id) await one('update support_tickets set transcript = $2, status = $3 where id = $1', [id, JSON.stringify(transcript), status]);
   else {
-    const { data } = await db.from('support_tickets').insert({ user_id: user?.id ?? null, email: email ?? user?.email ?? null, subject: messages[0].content.slice(0, 120), transcript, status: escalate ? 'escalated' : 'open' }).select('id').single();
+    const data = await one('insert into support_tickets (user_id, email, subject, transcript, status) values ($1,$2,$3,$4,$5) returning id', [user?.id ?? null, email ?? user?.email ?? null, messages[0].content.slice(0, 120), JSON.stringify(transcript), status]);
     id = data?.id;
   }
   if (escalate) {

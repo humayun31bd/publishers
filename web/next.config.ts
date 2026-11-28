@@ -8,7 +8,7 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
-  serverExternalPackages: ['mammoth', 'nodemailer'],
+  serverExternalPackages: ['mammoth', 'nodemailer', 'pg'],
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
