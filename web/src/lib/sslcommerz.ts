@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 const sandbox = () => process.env.SSLCZ_SANDBOX !== 'false';
-const base = () => (sandbox() ? 'https://sandbox.sslcommerz.com' : 'https://securepay.sslcommerz.com');
+const base = () => process.env.SSLCZ_BASE_OVERRIDE || (sandbox() ? 'https://sandbox.sslcommerz.com' : 'https://securepay.sslcommerz.com');
 const creds = () => ({ store_id: process.env.SSLCZ_STORE_ID || 'testbox', store_passwd: process.env.SSLCZ_STORE_PASSWORD || 'qwerty' });
 
 export type InitInput = {

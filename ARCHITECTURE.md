@@ -5,7 +5,8 @@ Mobile-first digital publishing platform for ARGG.
 ```
 publication/
   web/        Next.js 15 (App Router) - frontend + backend API (route handlers)
-  supabase/   Postgres schema, RLS, storage buckets
+  db/         PostgreSQL migrations (plain SQL, applied by web/scripts/migrate.mjs)
+  deploy/     Nginx config for VPS
   mobile/     Flutter app (Android/iOS/Web) consuming the same /api
 ```
 
@@ -27,7 +28,7 @@ publication/
 * Alternatives: `qr-code-styling` (branded, client side), Flutter `qr_flutter` for in-app display.
 
 ## Content protection (defence in depth - no system is 100% screenshot-proof)
-1. **No file download ever.** Book content is stored as page text in Postgres (private, RLS: no public select). There is no PDF/EPUB endpoint.
+1. **No file download ever.** Book content is stored as page text in PostgreSQL and is only ever read server-side by the API (the DB is never exposed to clients). There is no PDF/EPUB endpoint. Original manuscripts are kept in a private storage folder that is not web-served.
 2. **Entitlement check per page.** `/api/reader/{bookId}/page/{n}` verifies session + purchase (or author/admin) on every request. Free preview pages are configurable.
 3. **Short-lived signed reader token** (HMAC, 5 min, bound to user + book) required on page requests. Rate limited to stop scraping.
 4. **Canvas rendering** - page text is drawn onto `<canvas>`, not DOM text, so it can't be selected/copied; context menu, copy, print (`@media print` hides), drag, Ctrl+S/P/C, PrintScreen are blocked. Window blur blanks the page.
@@ -47,6 +48,13 @@ reader (default), author (can upload/publish own books), admin.
 ## Running
 ```
 cd web && cp .env.example .env.local && npm i && npm run dev   # http://localhost:3010
-apply supabase/migrations/*.sql to the Supabase project
+cd web && npm run db:migrate && npm run db:seed
 cd mobile && flutter run --dart-define=API_BASE=http://10.0.2.2:3010
 ```
+
+## Auth
+Own accounts in the `users` table. Passwords hashed with scrypt. Session = HMAC-signed token (30 days) sent as an HttpOnly cookie on web and as `Authorization: Bearer` from the Flutter app.
+
+## Hosting
+Local: PostgreSQL on the dev PC. Release: PostgreSQL on the VPS, see `DEPLOY_VPS.md`.
+

@@ -49,7 +49,7 @@ Mobile uses **`qr_flutter`** (display) + **`mobile_scanner`** (scan). Optional b
 - [x] AI support chat (Claude) web widget + mobile tab, ticket storage, auto email escalation to support@arggbd.com
 
 ## Phase 7: Next steps (TODO)
-- [ ] Create Supabase project, apply `supabase/migrations`, fill `web/.env.local`
+- [x] Self-hosted PostgreSQL (local now, VPS at release) with own auth (scrypt + signed session cookie/Bearer). See `DEPLOY_VPS.md`
 - [ ] SSLCommerz merchant credentials (live), set `SSLCZ_SANDBOX=false`
 - [ ] SMTP for support@arggbd.com, `ANTHROPIC_API_KEY`
 - [ ] Admin panel: approve authors/books, moderate comments, verify authors, refunds
@@ -59,15 +59,18 @@ Mobile uses **`qr_flutter`** (display) + **`mobile_scanner`** (scan). Optional b
 - [ ] Bangla UI translation (next-intl), reviews/ratings, wishlist, coupons
 - [ ] Image-based pages (pre-rendered, server-side watermark) for highest protection
 
-## Run
+## Run (local PostgreSQL)
 ```
 cd web
 npm install
 npm run keys          # signing keys -> .env.local
+# set DATABASE_URL in .env.local, e.g. postgres://postgres:PASS@localhost:5432/argg_publications
+npm run db:migrate
+npm run db:seed       # demo: author@arggbd.com/author123, reader@arggbd.com/reader123, admin@arggbd.com/admin123
 npm run dev           # http://localhost:3010
-npm test
+node scripts/e2e.mjs  # end-to-end check against running server
 
 cd mobile
 flutter pub get
-flutter run --dart-define=API_BASE=http://10.0.2.2:3010 --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+flutter run --dart-define=API_BASE=http://10.0.2.2:3010
 ```
