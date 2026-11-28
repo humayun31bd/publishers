@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-stone-50 text-stone-900 antialiased; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-light disabled:opacity-50; }
+.btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-brand px-4 py-2 text-sm font-medium text-brand hover:bg-brand/5; }
+.input { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none; }
+.card { @apply rounded-xl bg-white shadow-sm ring-1 ring-stone-200; }
+
+/* ---- Protected reader ---- */
+.protected { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.protected canvas { pointer-events: none; }
+@media print { body * { display: none !important; } body::after { content: 'Printing is disabled for protected content.'; display: block; } }
+
+.book { perspective: 2200px; }
+.leaf { transform-style: preserve-3d; transform-origin: left center; transition: transform 0.7s cubic-bezier(.645,.045,.355,1), box-shadow .7s; }
+.leaf.turn-next { transform: rotateY(-180deg); box-shadow: -20px 0 40px rgba(0,0,0,.2); }
+.leaf.turn-prev { transform-origin: right center; transform: rotateY(180deg); box-shadow: 20px 0 40px rgba(0,0,0,.2); }
+.page-paper { background: linear-gradient(90deg, #f4efe3 0%, #fffdf7 6%, #fffdf7 94%, #efe8d8 100%); }
+.blurred { filter: blur(18px); }

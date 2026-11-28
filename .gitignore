@@ -1,0 +1,11 @@
+node_modules
+.next
+.env*.local
+.env
+*.tsbuildinfo
+next-env.d.ts
+mobile/build
+mobile/.dart_tool
+build.log
+mobile/.flutter-plugins*
+*.output

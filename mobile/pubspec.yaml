@@ -1,0 +1,25 @@
+name: argg_publications
+description: ARGG Publications - protected digital book reader.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  supabase_flutter: ^2.8.0
+  mobile_scanner: ^6.0.2
+  qr_flutter: ^4.1.0
+  url_launcher: ^6.3.1
+  screen_protector: ^1.4.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
