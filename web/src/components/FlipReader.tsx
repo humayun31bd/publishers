@@ -8,8 +8,8 @@ type Page = { page: number; text: string; chapterTitle: string; chapterId: strin
 const W = 600, H = 860;
 
 /** Draws text to canvas (no selectable DOM text) with a tiled forensic watermark. */
-function drawPage(c: HTMLCanvasElement, p: Page | null, watermark: string, locked: string | null) {
-  const dpr = window.devicePixelRatio || 1;
+function drawPage(c: HTMLCanvasElement, p: Page | null, watermark: string, locked: string | null, scale = 1) {
+  const dpr = (window.devicePixelRatio || 1) * Math.min(scale, 4);
   c.width = W * dpr; c.height = H * dpr;
   const ctx = c.getContext('2d')!;
   ctx.scale(dpr, dpr);
@@ -58,6 +58,13 @@ export default function FlipReader(props: { bookId: string; slug: string; title:
   const [hidden, setHidden] = useState(false);
   const [locked, setLocked] = useState<string | null>(null);
   const [showToc, setShowToc] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [fit, setFit] = useState<'page' | 'width'>('page');
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [isFs, setIsFs] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const lastPage = useRef<Page | string | null>(null);
   const session = useRef<{ token: string | null; exp: number; watermark: string; ok: boolean }>({ token: null, exp: 0, watermark: '', ok: false });
   const front = useRef<HTMLCanvasElement>(null);
   const cache = useRef(new Map<number, Page>());
@@ -88,11 +95,51 @@ export default function FlipReader(props: { bookId: string; slug: string; title:
       const res = await fetchPage(page);
       if (!live || !front.current) return;
       const lockedMsg = typeof res === 'string' ? res : null;
+      lastPage.current = res;
       setLocked(lockedMsg);
-      drawPage(front.current, typeof res === 'string' ? null : res, session.current.watermark || 'ARGG', lockedMsg);
+      drawPage(front.current, typeof res === 'string' ? null : res, session.current.watermark || 'ARGG', lockedMsg, zoomRef.current * baseScale.current);
     })();
     return () => { live = false; };
   }, [page, fetchPage]);
+
+  // Fit: measure available stage size
+  useEffect(() => {
+    const el = stage.current; if (!el) return;
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    const fs = () => setIsFs(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', fs);
+    return () => { ro.disconnect(); document.removeEventListener('fullscreenchange', fs); };
+  }, []);
+  const fitH = box.w && box.h ? (fit === 'page' ? Math.min(box.h, (box.w * H) / W) : (box.w * H) / W) : 0;
+  const pageH = Math.round(fitH * zoom);
+  const zoomRef = useRef(zoom); zoomRef.current = zoom;
+  const baseScale = useRef(1); baseScale.current = fitH ? fitH / H : 1;
+  // Re-render canvas crisp at new size
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const res = lastPage.current;
+      if (front.current && res) drawPage(front.current, typeof res === 'string' ? null : res, session.current.watermark || 'ARGG', typeof res === 'string' ? res : null, zoom * baseScale.current);
+    }, 120);
+    return () => clearTimeout(t);
+  }, [zoom, pageH]);
+
+  const clampZoom = (z: number) => Math.min(4, Math.max(1, Math.round(z * 100) / 100));
+  const zoomBy = (f: number) => setZoom((z) => clampZoom(z * f));
+  const toggleFs = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else root.current?.requestFullscreen?.().catch(() => {});
+  };
+  // Ctrl + wheel zoom (also blocks browser page zoom inside reader)
+  useEffect(() => {
+    const el = stage.current; if (!el) return;
+    const wheel = (e: WheelEvent) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1); } };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, []);
+  // pinch zoom
+  const pinch = useRef<{ d: number; z: number } | null>(null);
+  const dist = (t: React.TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
   const go = useCallback((d: 1 | -1) => {
     const n = page + d;
@@ -111,6 +158,10 @@ export default function FlipReader(props: { bookId: string; slug: string; title:
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 's', '3', '4', '5'].includes(k)) e.preventDefault();
       if (k === 'arrowright') go(1);
       if (k === 'arrowleft') go(-1);
+      if (k === '+' || k === '=') zoomBy(1.25);
+      if (k === '-') zoomBy(0.8);
+      if (k === '0') setZoom(1);
+      if (k === 'f') toggleFs();
     };
     const vis = () => setHidden(document.hidden);
     const blur = () => setHidden(true);
@@ -144,12 +195,19 @@ export default function FlipReader(props: { bookId: string; slug: string; title:
   const chapter = [...toc].reverse().find((c) => page >= c.page_start);
 
   return (
-    <div className="protected fixed inset-0 z-50 flex flex-col bg-stone-800">
+    <div ref={root} className="protected fixed inset-0 z-50 flex flex-col bg-stone-800">
       <div className="flex items-center gap-3 bg-stone-900 px-4 py-2 text-sm text-white">
         <Link href={`/books/${props.slug}`} className="opacity-80">← Back</Link>
-        <div className="truncate font-serif">{props.title}</div>
-        <button className="ml-auto opacity-80" onClick={() => setShowToc(!showToc)}>Contents</button>
-        {chapter && <Link href={`/books/${props.slug}/chapters/${chapter.id}`} className="opacity-80">💬 Comments</Link>}
+        <div className="hidden truncate font-serif sm:block">{props.title}</div>
+        <div className="ml-auto flex items-center gap-1">
+          <button className="rounded px-2 py-1 hover:bg-white/10" title="Zoom out (-)" onClick={() => zoomBy(0.8)} disabled={zoom <= 1}>−</button>
+          <button className="w-12 rounded px-1 py-1 text-xs tabular-nums hover:bg-white/10" title="Reset zoom (0)" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+          <button className="rounded px-2 py-1 hover:bg-white/10" title="Zoom in (+)" onClick={() => zoomBy(1.25)} disabled={zoom >= 4}>+</button>
+          <button className="rounded px-2 py-1 text-xs hover:bg-white/10" title="Fit page / fit width" onClick={() => { setFit(fit === 'page' ? 'width' : 'page'); setZoom(1); }}>{fit === 'page' ? '↔ Width' : '↕ Page'}</button>
+          <button className="rounded px-2 py-1 hover:bg-white/10" title="Full screen (F)" onClick={toggleFs}>{isFs ? '🗗' : '⛶'}</button>
+        </div>
+        <button className="opacity-80" onClick={() => setShowToc(!showToc)}>Contents</button>
+        {chapter && <Link href={`/books/${props.slug}/chapters/${chapter.id}`} className="opacity-80">💬</Link>}
       </div>
       {showToc && (
         <div className="absolute left-0 top-10 z-10 max-h-[70vh] w-72 overflow-y-auto bg-white p-2 shadow-xl">
@@ -161,16 +219,29 @@ export default function FlipReader(props: { bookId: string; slug: string; title:
         </div>
       )}
       <div
-        className="book flex flex-1 items-center justify-center overflow-hidden p-3"
-        onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); }}
+        ref={stage}
+        className={`book relative flex-1 ${zoom > 1 || fit === 'width' ? 'overflow-auto' : 'overflow-hidden'} p-2`}
+        style={{ touchAction: zoom > 1 ? 'pan-x pan-y' : 'pan-y' }}
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) pinch.current = { d: dist(e.touches), z: zoom };
+          else touchX.current = e.touches[0].clientX;
+        }}
+        onTouchMove={(e) => { if (e.touches.length === 2 && pinch.current) setZoom(clampZoom(pinch.current.z * (dist(e.touches) / pinch.current.d))); }}
+        onTouchEnd={(e) => {
+          if (pinch.current) { if (e.touches.length < 2) pinch.current = null; return; }
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          if (zoom === 1 && Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+        }}
+        onDoubleClick={() => setZoom(zoom > 1 ? 1 : 2)}
       >
-        <button className="absolute left-0 top-1/2 z-10 hidden h-24 w-12 -translate-y-1/2 text-4xl text-white/60 md:block" onClick={() => go(-1)}>‹</button>
-        <div className={`leaf page-paper relative rounded-r-md shadow-2xl ${anim} ${hidden ? 'blurred' : ''}`} style={{ height: 'min(86vh, 860px)', aspectRatio: `${W}/${H}` }} onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); go(e.clientX - r.left > r.width / 2 ? 1 : -1); }}>
-          <canvas ref={front} className="h-full w-full" />
+        <div className="flex min-h-full min-w-full items-center justify-center" style={{ width: pageH ? Math.max(box.w, (pageH * W) / H) : undefined }}>
+          <div className={`leaf page-paper relative shrink-0 rounded-r-md shadow-2xl ${anim} ${hidden ? 'blurred' : ''}`} style={{ height: pageH || 'min(86vh, 860px)', width: pageH ? (pageH * W) / H : undefined, aspectRatio: `${W}/${H}` }} onClick={(e) => { if (zoom > 1) return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); go(e.clientX - r.left > r.width / 2 ? 1 : -1); }}>
+            <canvas ref={front} className="h-full w-full" />
+          </div>
         </div>
-        <button className="absolute right-0 top-1/2 z-10 hidden h-24 w-12 -translate-y-1/2 text-4xl text-white/60 md:block" onClick={() => go(1)}>›</button>
       </div>
+      <button className="absolute left-0 top-1/2 z-10 hidden h-24 w-12 -translate-y-1/2 text-4xl text-white/60 md:block" onClick={() => go(-1)}>‹</button>
+      <button className="absolute right-0 top-1/2 z-10 hidden h-24 w-12 -translate-y-1/2 text-4xl text-white/60 md:block" onClick={() => go(1)}>›</button>
       <div className="flex items-center gap-3 bg-stone-900 px-4 py-2 text-xs text-white">
         <span>{page + 1} / {pageCount}</span>
         <input type="range" min={0} max={Math.max(pageCount - 1, 0)} value={page} onChange={(e) => setPage(+e.target.value)} className="flex-1 accent-emerald-500" />

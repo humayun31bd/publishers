@@ -13,7 +13,7 @@ const home = await fetch(B + '/');
 ok(home.status === 200, 'home page 200');
 const books = await j('/api/books');
 ok(books.s === 200 && books.b.books.length > 0, `catalogue lists books (${books.b?.books?.length})`);
-const slug = books.b.books[0].slug;
+const slug = (books.b.books.find((b) => b.slug === 'nodir-dhare') ?? books.b.books[0]).slug;
 const detail = await j(`/api/books/${slug}`);
 ok(detail.s === 200 && detail.b.toc.length === 3, 'book detail + 3 chapter TOC');
 const id = detail.b.book.id;
