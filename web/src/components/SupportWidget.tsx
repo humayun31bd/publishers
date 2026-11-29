@@ -1,30 +1,44 @@
 'use client';
 import { useEffect } from 'react';
+import type { Lang } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 
 const SUPPORT = process.env.NEXT_PUBLIC_SUPPORT_URL || 'https://support.arggbd.com';
+const PROJECT = 'publisher';
 
-/** Embeds the shared ARGG support assistant (AI chat, human handoff, voice, video) from support.arggbd.com. */
-export default function SupportWidget() {
+/**
+ * Shared ARGG support center (support.arggbd.com): 24/7 AI chat with spoken replies,
+ * AI voice call, video call/conference with agents and human handoff, same team for every arggbd.com project.
+ * API calls are proxied same-origin (see next.config rewrites); call/video pages open on support.arggbd.com.
+ */
+export default function SupportWidget({ lang }: { lang: Lang }) {
   useEffect(() => {
-    if (document.getElementById('argg-support-widget')) return;
+    const w = window as unknown as { ArggSupport?: { setLang?: (l: string) => void } };
+    if (document.getElementById('argg-support-widget')) { w.ArggSupport?.setLang?.(lang); return; }
     const s = document.createElement('script');
     s.id = 'argg-support-widget';
     s.src = '/support-widget.js';
-    s.setAttribute('data-api-url', window.location.origin);
     s.async = true;
-    s.setAttribute('data-assistant-id', 'publisher');
+    s.setAttribute('data-api-url', window.location.origin);
+    s.setAttribute('data-support-url', SUPPORT);
+    s.setAttribute('data-assistant-id', PROJECT);
+    s.setAttribute('data-lang', lang);
     s.setAttribute('data-primary-color', '#7c2d12');
     document.body.appendChild(s);
-  }, []);
+  }, [lang]);
   return null;
 }
 
-export function SupportLinks() {
+export function SupportLinks({ lang }: { lang: Lang }) {
+  const q = `project=${PROJECT}&lang=${lang}`;
   return (
     <div className="flex flex-wrap gap-3 text-sm">
-      <a className="btn" href={`${SUPPORT}/voice`} target="_blank" rel="noopener">📞 Call support (AI call center)</a>
-      <a className="btn" href={`${SUPPORT}/meet`} target="_blank" rel="noopener">🎥 Video support</a>
-      <a className="btn" href="mailto:support@arggbd.com">✉️ support@arggbd.com</a>
+      <button type="button" className="btn" onClick={() => (document.querySelector('#customer-support-ai-root') as HTMLElement | null)?.shadowRoot?.querySelector<HTMLElement>('.widget-launcher, [class*=launcher]')?.click()}>
+        {t(lang, 'chatSupport')}
+      </button>
+      <a className="btn" href={`${SUPPORT}/voice?${q}`} target="_blank" rel="noopener">{t(lang, 'callSupport')}</a>
+      <a className="btn" href={`${SUPPORT}/meet`} target="_blank" rel="noopener">{t(lang, 'videoSupport')}</a>
+      <a className="btn" href="mailto:support@arggbd.com">{t(lang, 'email')}</a>
     </div>
   );
 }
