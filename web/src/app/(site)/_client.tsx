@@ -1,10 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import BookCard from '@/components/BookCard';
 import { SubmitModal } from '@/components/SubmitModal';
 
-export default function HomeClient({ books, authors, featured, rest }: { books: any[]; authors: any[]; featured: any; rest: any[] }) {
+export default function HomeClient({ authors, featured }: { authors: any[]; featured: any }) {
   const [modal, setModal] = useState(false);
 
   return (
@@ -15,7 +14,7 @@ export default function HomeClient({ books, authors, featured, rest }: { books: 
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#14213D] via-[#1E293B] to-[#0E1525] p-8 text-white md:p-16 shadow-2xl">
         <div className="absolute -right-20 -top-20 h-96 w-96 rounded-full bg-brand/20 blur-3xl pointer-events-none" />
         <div className="relative z-10 max-w-2xl space-y-6">
-          <div className="inline-block rounded-full bg-brand-gold/20 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-brand-gold">
+          <div className="inline-block rounded-full bg-[#B8913A]/20 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[#B8913A]">
             ARGG Publications • Est. 2025
           </div>
           <h1 className="font-serif text-4xl font-bold tracking-tight md:text-6xl leading-tight">
@@ -81,28 +80,14 @@ export default function HomeClient({ books, authors, featured, rest }: { books: 
       {/* Featured / New Releases */}
       <section className="space-y-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-bold">Featured New Releases</h2>
+          <h2 className="font-serif text-2xl font-bold">Featured Catalog</h2>
           <Link href="/books" className="text-sm font-medium text-brand hover:underline">View all books →</Link>
         </div>
-        {featured && (
-          <div className="card grid gap-6 p-6 md:grid-cols-[240px_1fr] items-center bg-gradient-to-br from-stone-50 to-white dark:from-stone-900 dark:to-stone-950">
-            <div className="aspect-[2/3] overflow-hidden rounded-xl shadow-md bg-stone-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {featured.cover_url ? <img src={featured.cover_url} alt={featured.title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-4 text-center font-serif text-lg font-bold">{featured.title}</div>}
-            </div>
-            <div className="space-y-3">
-              <span className="badge bg-emerald-100 text-emerald-800">Editor's Pick • Signed Edition</span>
-              <h3 className="font-serif text-2xl font-bold">{featured.title}</h3>
-              <p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">{featured.description ?? 'A remarkable new title from ARGG Publications, featuring chapter-wise QR codes and digital signing.'}</p>
-              <div className="flex items-center gap-3 pt-2">
-                <Link href={`/books/${featured.slug}`} className="btn">Read Excerpt & Details</Link>
-                <Link href={`/read/${featured.id}`} className="btn-outline">Open Reader</Link>
-              </div>
-            </div>
-          </div>
-        )}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-6">
-          {rest.map((b: any) => <BookCard key={b.id} b={b} />)}
+        <div className="card p-12 text-center space-y-3 bg-stone-50 dark:bg-stone-900">
+          <div className="text-4xl">📚</div>
+          <h3 className="text-lg font-semibold">No books currently published</h3>
+          <p className="text-sm text-stone-500 max-w-md mx-auto">Use the Admin Studio or publish a book via manuscript upload to populate the catalogue.</p>
+          <Link href="/admin/books/new" className="btn inline-flex mt-2">Publish a book now</Link>
         </div>
       </section>
 
@@ -121,7 +106,7 @@ export default function HomeClient({ books, authors, featured, rest }: { books: 
             ['4. Design', 'Cover & interior layout'],
             ['5. Sign', 'Ed25519 digital seal'],
             ['6. Distribute', 'Global & QR access'],
-          ].map(([step, desc], i) => (
+          ].map(([step, desc]) => (
             <div key={step} className="card p-4 space-y-1 bg-white dark:bg-stone-900">
               <div className="font-semibold text-brand text-sm">{step}</div>
               <div className="text-xs text-stone-500">{desc}</div>
@@ -134,23 +119,25 @@ export default function HomeClient({ books, authors, featured, rest }: { books: 
       </section>
 
       {/* Authors Carousel */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-bold">Featured Authors</h2>
-          <Link href="/authors" className="text-sm font-medium text-brand hover:underline">All authors →</Link>
-        </div>
-        <div className="flex gap-4 overflow-x-auto pb-2">
-          {authors.map((a) => (
-            <Link key={a.slug} href={`/authors/${a.slug}`} className="w-28 shrink-0 text-center card p-3 hover:border-brand transition">
-              <div className="mx-auto h-20 w-20 overflow-hidden rounded-full bg-stone-200 shadow">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {a.photo_url && <img src={a.photo_url} alt={a.pen_name} className="h-full w-full object-cover" />}
-              </div>
-              <div className="mt-2 truncate text-sm font-medium">{a.pen_name}{a.verified && <span className="text-emerald-600 ml-0.5">✓</span>}</div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {authors.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-2xl font-bold">Featured Authors</h2>
+            <Link href="/authors" className="text-sm font-medium text-brand hover:underline">All authors →</Link>
+          </div>
+          <div className="flex gap-4 overflow-x-auto pb-2">
+            {authors.map((a: any) => (
+              <Link key={a.slug} href={`/authors/${a.slug}`} className="w-28 shrink-0 text-center card p-3 hover:border-brand transition">
+                <div className="mx-auto h-20 w-20 overflow-hidden rounded-full bg-stone-200 shadow">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {a.photo_url && <img src={a.photo_url} alt={a.pen_name} className="h-full w-full object-cover" />}
+                </div>
+                <div className="mt-2 truncate text-sm font-medium">{a.pen_name}{a.verified && <span className="text-emerald-600 ml-0.5">✓</span>}</div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
