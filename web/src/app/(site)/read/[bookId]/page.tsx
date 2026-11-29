@@ -20,6 +20,7 @@ export default async function ReadPage({ params }: { params: Promise<{ bookId: s
       previewPages={res.book.preview_pages}
       toc={res.toc}
       loggedIn={!!user}
+      free={res.book.price_minor === 0}
     />
   );
 }

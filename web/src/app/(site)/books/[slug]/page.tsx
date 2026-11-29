@@ -39,7 +39,10 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-2xl font-bold text-brand">{book.price_minor ? formatBDT(book.price_minor) : 'Free'}</span>
           {access.ok ? (
-            <Link href={`/read/${book.id}`} className="btn">Read now</Link>
+            <>
+              <Link href={`/read/${book.id}`} className="btn">{book.price_minor === 0 ? '📖 Read full book free' : 'Read now'}</Link>
+              {book.price_minor === 0 && <span className="text-sm text-stone-500">All {book.page_count} pages, no login needed</span>}
+            </>
           ) : (
             <>
               <AddToCart bookId={book.id} loggedIn={!!user} />

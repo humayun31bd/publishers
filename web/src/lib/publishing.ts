@@ -1,6 +1,6 @@
 import { q, tx } from './db';
 import { HttpError } from './auth';
-import { paginate, splitChapters } from './paginate';
+import { normalizeBangla, paginate, splitChapters } from './paginate';
 import { savePrivate } from './storage';
 import { hashBook, hashChapter, signHash } from './signature';
 
@@ -15,7 +15,7 @@ export async function extractText(name: string, buf: Buffer): Promise<string> {
     const { extractText: pdfText, getDocumentProxy } = await import('unpdf');
     const pdf = await getDocumentProxy(new Uint8Array(buf));
     const { text } = await pdfText(pdf, { mergePages: false });
-    return (text as string[]).map((t) => t.replace(/[ \t]+\n/g, '\n').trim()).join('\n\n');
+    return normalizeBangla((text as string[]).map((t) => t.replace(/[ \t]+\n/g, '\n').trim()).join('\n\n'));
   }
   if (/\.(txt|md)$/.test(n)) return buf.toString('utf8');
   throw new HttpError(415, 'Upload .docx, .pdf, .txt or .md');

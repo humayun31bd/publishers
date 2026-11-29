@@ -51,8 +51,9 @@ function drawPage(c: HTMLCanvasElement, p: Page | null, watermark: string, locke
   ctx.restore();
 }
 
-export default function FlipReader(props: { bookId: string; slug: string; title: string; pageCount: number; previewPages: number; toc: Toc; loggedIn: boolean }) {
-  const { bookId, pageCount, previewPages, toc } = props;
+export default function FlipReader(props: { bookId: string; slug: string; title: string; pageCount: number; previewPages: number; toc: Toc; loggedIn: boolean; free?: boolean }) {
+  const { bookId, pageCount, toc } = props;
+  const previewPages = props.free ? 0 : props.previewPages;
   const [page, setPage] = useState(0);
   const [anim, setAnim] = useState<'' | 'turn-next' | 'turn-prev'>('');
   const [hidden, setHidden] = useState(false);
@@ -246,7 +247,8 @@ export default function FlipReader(props: { bookId: string; slug: string; title:
         <span>{page + 1} / {pageCount}</span>
         <input type="range" min={0} max={Math.max(pageCount - 1, 0)} value={page} onChange={(e) => setPage(+e.target.value)} className="flex-1 accent-emerald-500" />
         {locked && <Link href={`/books/${props.slug}`} className="rounded bg-emerald-600 px-3 py-1">Buy</Link>}
-        {!locked && page < previewPages && <span className="opacity-60">Preview</span>}
+        {!locked && props.free && <span className="rounded bg-emerald-700/60 px-2 py-0.5">Free · full book</span>}
+        {!locked && !props.free && page < previewPages && <span className="opacity-60">Preview</span>}
         <span className="opacity-60">🔏 Signed</span>
       </div>
     </div>
