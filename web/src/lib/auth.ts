@@ -81,6 +81,12 @@ export async function requireUser(): Promise<SessionUser> {
   return u;
 }
 
+export async function requireAdmin(): Promise<SessionUser> {
+  const u = await requireUser();
+  if (u.role !== 'admin') throw new HttpError(403, 'Admin only');
+  return u;
+}
+
 export async function requireAuthor() {
   const user = await requireUser();
   const author = await one('select * from authors where user_id = $1', [user.id]);
@@ -101,8 +107,8 @@ export async function canRead(userId: string | null, bookId: string): Promise<{ 
     if (u?.role === 'admin') return { ok: true, reason: 'admin' };
   }
   if (book.status !== 'published') return { ok: false, reason: 'not_published' };
-  if (!userId) return { ok: false, reason: 'login' };
   if (book.price_minor === 0) return { ok: true, reason: 'free' };
+  if (!userId) return { ok: false, reason: 'login' };
   const p = await one('select 1 from purchases where user_id = $1 and book_id = $2', [userId, bookId]);
   return p ? { ok: true, reason: 'purchased' } : { ok: false, reason: 'purchase_required' };
 }

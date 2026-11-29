@@ -23,7 +23,7 @@ export const GET = handle(async (req: NextRequest, { params }: { params: Promise
   if (!isPreview) {
     const access = await canRead(user?.id ?? null, bookId);
     if (!access.ok) return NextResponse.json({ error: 'Purchase required', reason: access.reason }, { status: 402 });
-    if (!verifyReaderToken(req.headers.get('x-reader-token'), user!.id, bookId)) return NextResponse.json({ error: 'Reader session expired' }, { status: 401 });
+    if (access.reason !== 'free' && !verifyReaderToken(req.headers.get('x-reader-token'), user!.id, bookId)) return NextResponse.json({ error: 'Reader session expired' }, { status: 401 });
   }
 
   const data = await loadPage(bookId, page);
