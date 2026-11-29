@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getBookPublic } from '@/lib/books';
-import { getUser } from '@/lib/auth';
+import { getSessionUser as getUser } from '@/lib/session';
 import FlipReader from '@/components/FlipReader';
 
 export const dynamic = 'force-dynamic';

@@ -1,5 +1,5 @@
 import { one, q } from './db';
-import { isUuid } from './auth';
+import { isUuid } from './http';
 
 const AUTHOR_JSON = `json_build_object('id', a.id, 'slug', a.slug, 'pen_name', a.pen_name, 'photo_url', a.photo_url) as authors`;
 

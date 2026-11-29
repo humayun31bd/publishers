@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBookPublic } from '@/lib/books';
-import { getUser, canRead } from '@/lib/auth';
+import { canRead } from '@/lib/auth';
+import { getSessionUser as getUser } from '@/lib/session';
 import { formatBDT } from '@/lib/http';
 import { qrDataUrl, bookQrUrl } from '@/lib/qr';
 import AddToCart from '@/components/AddToCart';

@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { cookies, headers } from 'next/headers';
 import { one } from './db';
 
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, k: number) => Promise<Buffer>;
@@ -10,8 +9,10 @@ export const SESSION_COOKIE = 'argg_session';
 const TTL = 60 * 60 * 24 * 30; // 30 days
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  public status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -63,17 +64,7 @@ export const cookieOptions = (maxAge = TTL) => ({
 
 /** Current user from cookie (web) or Bearer token (mobile). */
 export async function getUser(): Promise<SessionUser | null> {
-  try {
-    const h = await headers();
-    const bearer = h.get('authorization')?.replace(/^Bearer\s+/i, '');
-    const cookieStore = await cookies();
-    const token = bearer || cookieStore.get(SESSION_COOKIE)?.value;
-    const uid = readSession(token);
-    if (!uid) return null;
-    return await one<SessionUser>('select id, email, role, full_name from users where id = $1 and active', [uid]);
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export async function requireUser(): Promise<SessionUser> {

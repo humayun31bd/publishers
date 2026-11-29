@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getUser } from '@/lib/auth';
+import { getSessionUser as getUser } from '@/lib/session';
 import { one } from '@/lib/db';
 import { handle } from '@/lib/http';
 import { isStaff, permissions } from '@/lib/rbac';

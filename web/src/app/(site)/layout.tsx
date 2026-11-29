@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getUser } from '@/lib/auth';
+import { getSessionUser as getUser } from '@/lib/session';
 import { isStaff } from '@/lib/rbac';
 import SupportWidget from '@/components/SupportWidget';
 import ThemeToggle from '@/components/ThemeToggle';

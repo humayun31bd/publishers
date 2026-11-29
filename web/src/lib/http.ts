@@ -26,3 +26,6 @@ export const formatBDT = (minor: number) => `৳${(minor / 100).toLocaleString('
 export const slugify = (s: string) =>
   s.toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) +
   '-' + Math.random().toString(36).slice(2, 6);
+
+export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
