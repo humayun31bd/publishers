@@ -9,6 +9,10 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
     } catch (e) {
       if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
       if (e instanceof ZodError) return NextResponse.json({ error: 'Invalid input', issues: e.issues }, { status: 400 });
+      const pgCode = (e as { code?: string })?.code;
+      if (pgCode === '23505') return NextResponse.json({ error: 'Already exists (duplicate value)' }, { status: 409 });
+      if (pgCode === '23503') return NextResponse.json({ error: 'In use by other records, cannot delete' }, { status: 409 });
+      if (pgCode === '22P02') return NextResponse.json({ error: 'Bad id' }, { status: 400 });
       console.error(e);
       return NextResponse.json({ error: 'Server error' }, { status: 500 });
     }

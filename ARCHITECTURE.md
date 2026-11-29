@@ -55,6 +55,25 @@ cd mobile && flutter run --dart-define=API_BASE=http://10.0.2.2:3010
 ## Auth
 Own accounts in the `users` table. Passwords hashed with scrypt. Session = HMAC-signed token (30 days) sent as an HttpOnly cookie on web and as `Authorization: Bearer` from the Flutter app.
 
+## Admin panel and RBAC
+`/admin/login` is a separate staff-only sign-in (rate limited, refuses readers/authors, disabled accounts). `/admin` has a sidebar built from the user's permissions.
+
+| Role | Books | Authors | Publishers | Users |
+|---|---|---|---|---|
+| admin | full + publish | full | full + verify | full |
+| editor | full + publish | create/edit | create/edit | none |
+| publisher | own publisher only (CRUD + publish) | view/create | own profile | none |
+| author / reader | no admin access | | | |
+
+The permission matrix lives in `web/src/lib/rbac.ts` and is enforced on every `/api/admin/*` route (the UI only hides what the API would refuse). Every write goes to `audit_log`. Guards: books with sales are archived not deleted, authors/publishers with books cannot be deleted, admins cannot demote/disable/delete themselves.
+
+Book publish page (`/admin/books/new`, `/admin/books/{id}`): 1 Details (author, publisher, price/free, preview pages) -> 2 Content (upload PDF/DOCX/TXT/MD or write chapters) -> 3 Review checklist, then Sign & publish (Ed25519 per chapter + book, QR codes).
+
+Demo staff: `admin@arggbd.com/admin123`, `editor@arggbd.com/editor123`, `publisher@arggbd.com/publisher123`.
+
+## Theme
+Light / dark / system toggle (header, admin sidebar, admin login). Saved in localStorage and applied before first paint.
+
 ## Hosting
 Local: PostgreSQL on the dev PC. Release: PostgreSQL on the VPS, see `DEPLOY_VPS.md`.
 

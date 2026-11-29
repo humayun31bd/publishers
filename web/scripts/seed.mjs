@@ -23,8 +23,16 @@ const sig = (h) => sign(null, Buffer.from(h, 'hex'), priv).toString('base64');
 
 const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await c.connect();
+// Staff demo accounts (idempotent, runs even when the rest of the seed is already applied).
+await c.query(`insert into users (email, password_hash, full_name, role) values ('editor@arggbd.com', $1, 'Demo Editor', 'editor') on conflict (email) do nothing`, [await hashPw('editor123')]);
+await c.query(
+  `insert into users (email, password_hash, full_name, role, publisher_id)
+   select 'publisher@arggbd.com', $1, 'Demo Publisher', 'publisher', id from publishers where slug = 'argg-publications' on conflict (email) do nothing`,
+  [await hashPw('publisher123')],
+);
 if ((await c.query(`select 1 from users where email = 'author@arggbd.com'`)).rowCount) {
-  console.log('seed already applied');
+  console.log('seed already applied (staff accounts ensured: editor@arggbd.com/editor123, publisher@arggbd.com/publisher123)');
+  await c.end();
   process.exit(0);
 }
 const author = (await c.query(`insert into users (email, password_hash, full_name, role) values ('author@arggbd.com', $1, 'Demo Author', 'author') returning id`, [await hashPw('author123')])).rows[0];
@@ -55,5 +63,5 @@ for (const [i, ch] of chapters.entries()) {
 }
 const bh = sha(`${book.id}:${hashes.join(':')}`);
 await c.query('update books set content_hash = $2, signature = $3, signed_at = now() where id = $1', [book.id, bh, sig(bh)]);
-console.log('seeded: author@arggbd.com/author123, reader@arggbd.com/reader123, admin@arggbd.com/admin123');
+console.log('seeded: author@arggbd.com/author123, reader@arggbd.com/reader123, admin@arggbd.com/admin123, editor@arggbd.com/editor123, publisher@arggbd.com/publisher123');
 await c.end();

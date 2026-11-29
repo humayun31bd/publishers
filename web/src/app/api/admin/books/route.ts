@@ -1,44 +1,48 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin, HttpError } from '@/lib/auth';
+import { BookAdminInput } from '@/lib/admin-schemas';
+import { HttpError } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { handle, slugify } from '@/lib/http';
-import { importFile, publishBook } from '@/lib/publishing';
+import { audit, authorize } from '@/lib/rbac';
 
-/** Admin: list every book (any author, any status). */
-export const GET = handle(async () => {
-  await requireAdmin();
+
+/** List books with search, status filter and paging. Publisher role sees only own books. */
+export const GET = handle(async (req: Request) => {
+  const { user, scope } = await authorize('books', 'read');
+  const u = new URL(req.url);
+  const where: string[] = [];
+  const args: unknown[] = [];
+  const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
+  if (scope === 'own') add('b.publisher_id = ?', user.publisher_id);
+  if (u.searchParams.get('q')) add('(b.title ilike ? or a.pen_name ilike ?)'.replace('?)', `$${args.length + 1})`), `%${u.searchParams.get('q')}%`);
+  if (u.searchParams.get('status')) add('b.status = ?::book_status', u.searchParams.get('status'));
+  if (u.searchParams.get('publisher_id')) add('b.publisher_id = ?', u.searchParams.get('publisher_id'));
+  if (u.searchParams.get('author_id')) add('b.author_id = ?', u.searchParams.get('author_id'));
+  const limit = Math.min(100, Number(u.searchParams.get('limit')) || 25);
+  const offset = Math.max(0, Number(u.searchParams.get('offset')) || 0);
+  const w = where.length ? 'where ' + where.join(' and ') : '';
   const books = await q(
-    `select b.id, b.slug, b.title, b.status, b.price_minor, b.page_count, b.created_at, a.pen_name as author, a.id as author_id
-       from books b join authors a on a.id = b.author_id order by b.created_at desc`,
+    `select b.id, b.slug, b.title, b.status, b.price_minor, b.page_count, b.cover_url, b.updated_at, b.signature is not null as signed,
+            a.id as author_id, a.pen_name as author, p.id as publisher_id, p.name as publisher
+       from books b join authors a on a.id = b.author_id left join publishers p on p.id = b.publisher_id
+       ${w} order by b.updated_at desc limit ${limit} offset ${offset}`,
+    args,
   );
-  const authors = await q('select id, pen_name from authors order by pen_name');
-  return NextResponse.json({ books, authors });
+  const { total } = (await one(`select count(*)::int total from books b join authors a on a.id = b.author_id ${w}`, args))!;
+  return NextResponse.json({ books, total, limit, offset });
 });
 
-/**
- * Admin: create a book from an uploaded manuscript (multipart):
- * file, title, author_id (or new author_name), price_bdt (0 = free), publish ("1" to sign+publish).
- */
+/** Create book (metadata only). Content is added on the publish page. */
 export const POST = handle(async (req: Request) => {
-  await requireAdmin();
-  const f = await req.formData();
-  const file = f.get('file');
-  if (!(file instanceof File)) throw new HttpError(400, 'file required');
-  const title = String(f.get('title') || file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')).trim().slice(0, 200);
-  const price = Number(f.get('price_bdt') || 0);
-  if (!Number.isFinite(price) || price < 0) throw new HttpError(400, 'bad price');
-  let authorId = String(f.get('author_id') || '');
-  if (!authorId) {
-    const name = String(f.get('author_name') || 'ARGG Publications').trim();
-    const a = (await one('select id from authors where pen_name = $1', [name])) ?? (await one('insert into authors (slug, pen_name, verified) values ($1,$2,true) returning id', [slugify(name), name]));
-    authorId = a.id;
-  }
+  const { user, scope } = await authorize('books', 'create');
+  const b = BookAdminInput.parse(await req.json());
+  const publisherId = scope === 'own' ? user.publisher_id : b.publisher_id ?? null;
+  if (!(await one('select 1 from authors where id = $1', [b.author_id]))) throw new HttpError(400, 'Author not found');
   const book = await one(
-    `insert into books (author_id, slug, title, description, language, price_minor, preview_pages) values ($1,$2,$3,$4,$5,$6,2) returning *`,
-    [authorId, slugify(title), title, String(f.get('description') || '') || null, String(f.get('language') || 'en'), Math.round(price * 100)],
+    `insert into books (author_id, publisher_id, category_id, slug, title, subtitle, description, language, isbn, cover_url, price_minor, preview_pages)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
+    [b.author_id, publisherId, b.category_id ?? null, slugify(b.title), b.title, b.subtitle ?? null, b.description ?? null, b.language, b.isbn ?? null, b.cover_url || null, Math.round(b.price_bdt * 100), b.preview_pages],
   );
-  const imported = await importFile(book.id, file.name, Buffer.from(await file.arrayBuffer()));
-  const publish = f.get('publish') === '1';
-  if (publish) await publishBook(book.id);
-  return NextResponse.json({ book: { ...book, status: publish ? 'published' : 'draft' }, ...imported }, { status: 201 });
+  await audit(user.id, 'create', 'books', book.id, { title: b.title });
+  return NextResponse.json({ book }, { status: 201 });
 });

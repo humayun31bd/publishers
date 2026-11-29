@@ -5,7 +5,7 @@ import { one } from './db';
 
 const scrypt = promisify(_scrypt) as (p: string, s: Buffer, k: number) => Promise<Buffer>;
 
-export type SessionUser = { id: string; email: string; role: 'reader' | 'author' | 'admin'; full_name?: string | null };
+export type SessionUser = { id: string; email: string; role: 'reader' | 'author' | 'publisher' | 'editor' | 'admin'; full_name?: string | null };
 export const SESSION_COOKIE = 'argg_session';
 const TTL = 60 * 60 * 24 * 30; // 30 days
 
@@ -69,7 +69,7 @@ export async function getUser(): Promise<SessionUser | null> {
     const token = bearer || (await cookies()).get(SESSION_COOKIE)?.value;
     const uid = readSession(token);
     if (!uid) return null;
-    return await one<SessionUser>('select id, email, role, full_name from users where id = $1', [uid]);
+    return await one<SessionUser>('select id, email, role, full_name from users where id = $1 and active', [uid]);
   } catch {
     return null;
   }
