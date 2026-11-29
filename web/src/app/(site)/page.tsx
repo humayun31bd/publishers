@@ -1,42 +1,21 @@
 import Link from 'next/link';
 import { listAuthors, listBooks } from '@/lib/books';
 import BookCard from '@/components/BookCard';
+import HomeClient from './_client';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const [books, authors] = await Promise.all([listBooks({ limit: 12 }), listAuthors(8)]);
+  const featured = books[0] ?? null;
+  const rest = books.slice(1, 7);
+
   return (
-    <div className="space-y-10">
-      <section className="rounded-2xl bg-gradient-to-br from-brand to-brand-light p-8 text-white">
-        <h1 className="font-serif text-3xl font-bold md:text-5xl">পড়ুন, পাতায় পাতায়</h1>
-        <p className="mt-3 max-w-xl opacity-90">Digitally signed books from authors across Bangladesh. Scan a chapter QR to join the discussion.</p>
-        <div className="mt-6 flex gap-3">
-          <Link href="/books" className="rounded-lg bg-white px-5 py-2 font-medium text-brand">Browse books</Link>
-          <Link href="/dashboard" className="rounded-lg border border-white px-5 py-2">Publish your book</Link>
-        </div>
-      </section>
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">New releases</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-6">
-          {books.map((b: any) => <BookCard key={b.id} b={b} />)}
-          {!books.length && <p className="col-span-full text-stone-500">No books published yet.</p>}
-        </div>
-      </section>
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Authors</h2>
-        <div className="flex gap-4 overflow-x-auto pb-2">
-          {authors.map((a) => (
-            <Link key={a.slug} href={`/authors/${a.slug}`} className="w-24 shrink-0 text-center">
-              <div className="mx-auto h-20 w-20 overflow-hidden rounded-full bg-stone-200">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {a.photo_url && <img src={a.photo_url} alt={a.pen_name} className="h-full w-full object-cover" />}
-              </div>
-              <div className="mt-1 truncate text-sm">{a.pen_name}{a.verified && ' ✓'}</div>
-            </Link>
-          ))}
-        </div>
-      </section>
-    </div>
+    <HomeClient
+      books={books}
+      authors={authors}
+      featured={featured}
+      rest={rest}
+    />
   );
 }
