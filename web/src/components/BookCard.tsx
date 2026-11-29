@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatBDT } from '@/lib/http';
+const formatBDT = (minor: number) => `৳${(minor / 100).toLocaleString('en-BD', { minimumFractionDigits: 0 })}`;
 
 export type BookCardData = { id: string; slug: string; title: string; cover_url: string | null; price_minor: number; authors?: { pen_name: string } | null };
 
