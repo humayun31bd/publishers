@@ -1,6 +1,6 @@
 // Re-import garbled PDF books from their DOCX sources (clean Unicode), then re-publish.
 import { readFile } from 'node:fs/promises';
-const B = 'http://localhost:3010';
+const B = process.env.BASE || 'http://localhost:3010';
 const SRC = 'E:/aiprojects/ARGGPlatform/publication/books/booksource/';
 const map = {
   'ARGG Independent Unity Council in the Context of Present-Day Bangladesh': 'ARGG Independent Unity Council in the Context of Present-Day Bangladesh.docx',
@@ -9,7 +9,7 @@ const map = {
   'Chapter 24': 'Chapter-24.docx',
   'Chapter 26': 'Chapter_26_Publisher_Mallik-1.docx',
 };
-const lr = await fetch(B + '/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@arggbd.com', password: 'admin123' }) });
+const lr = await fetch(B + '/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@arggbd.com', password: process.env.ADMIN_PASS || 'admin123' }) });
 const cookie = lr.headers.get('set-cookie').split(';')[0];
 const call = async (m, u, body, raw) => {
   const r = await fetch(B + u, { method: m, headers: { cookie, ...(!raw && body && { 'content-type': 'application/json' }) }, body: raw ? body : body && JSON.stringify(body) });

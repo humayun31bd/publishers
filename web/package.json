@@ -6,6 +6,7 @@
     "dev": "next dev -p 3010",
     "build": "next build",
     "start": "next start -p 3010",
+    "start:prod": "next start -p 3020 -H 127.0.0.1",
     "test": "vitest run",
     "keys": "node scripts/gen-keys.mjs",
     "db:migrate": "node scripts/migrate.mjs ../db/migrations",

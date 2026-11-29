@@ -1,7 +1,7 @@
 // One-off: upload PDFs in ../books as draft books by Abdur Rahim. Needs dev server on :3010.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-const B = 'http://localhost:3010';
+const B = process.env.BASE || 'http://localhost:3010';
 const DIR = 'E:/aiprojects/ARGGPlatform/publication/books';
 const files = [
   ['Helpless Individual To Distinct Unity of the Collective Strength.pdf', 'Helpless Individual To Distinct Unity of the Collective Strength'],
@@ -11,7 +11,7 @@ const files = [
   ['Chapter-24.pdf', 'Chapter 24'],
   ['Chapter_26.pdf', 'Chapter 26'],
 ];
-const lr = await fetch(B + '/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@arggbd.com', password: 'admin123' }) });
+const lr = await fetch(B + '/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@arggbd.com', password: process.env.ADMIN_PASS || 'admin123' }) });
 const cookie = lr.headers.get('set-cookie').split(';')[0];
 const call = async (m, u, body, raw) => {
   const r = await fetch(B + u, { method: m, headers: { cookie, ...(!raw && body && { 'content-type': 'application/json' }) }, body: raw ? body : body && JSON.stringify(body) });
