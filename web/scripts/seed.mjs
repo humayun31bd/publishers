@@ -62,6 +62,6 @@ for (const [i, ch] of chapters.entries()) {
   await c.query('insert into chapters (book_id, position, title, pages, content_hash, signature) values ($1,$2,$3,$4,$5,$6)', [book.id, i + 1, ch.title, JSON.stringify(ch.pages), h, sig(h)]);
 }
 const bh = sha(`${book.id}:${hashes.join(':')}`);
-await c.query('update books set content_hash = $2, signature = $3, signed_at = now() where id = $1', [book.id, bh, sig(bh)]);
+await c.query("update books set content_hash = $2, signature = $3, signed_at = now(), publisher_id = (select id from publishers where slug = 'argg-publications') where id = $1", [book.id, bh, sig(bh)]);
 console.log('seeded: author@arggbd.com/author123, reader@arggbd.com/reader123, admin@arggbd.com/admin123, editor@arggbd.com/editor123, publisher@arggbd.com/publisher123');
 await c.end();

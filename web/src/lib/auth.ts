@@ -64,7 +64,8 @@ export const cookieOptions = (maxAge = TTL) => ({
 
 /** Current user from cookie (web) or Bearer token (mobile). */
 export async function getUser(): Promise<SessionUser | null> {
-  return null;
+  const { getSessionUser } = await import('./session');
+  return getSessionUser();
 }
 
 export async function requireUser(): Promise<SessionUser> {

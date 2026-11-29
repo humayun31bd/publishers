@@ -44,8 +44,8 @@ ok((await admin.get('/api/admin/stats')).j.books?.total >= 1, 'dashboard stats')
 
 // ---- Publisher CRUD (admin)
 const pc = await admin.post('/api/admin/publishers', { name: `Test Press ${Date.now()}`, email: 'press@test.local', verified: true });
-ok(pc.s === 201, 'create publisher');
-const pid = pc.j.publisher.id;
+ok(pc.s === 201 && pc.j.publisher?.id, 'create publisher');
+const pid = pc.j.publisher?.id;
 ok((await admin.patch(`/api/admin/publishers/${pid}`, { phone: '01700000000' })).j.publisher?.phone === '01700000000', 'update publisher');
 ok((await admin.get('/api/admin/publishers?q=Test%20Press')).j.publishers.some((p) => p.id === pid), 'search publishers');
 
