@@ -8,7 +8,6 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
-  // Lets `NEXT_DIST_DIR=.next-build next build` run while the dev server holds .next.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   serverExternalPackages: ['mammoth', 'nodemailer', 'pg', 'unpdf'],
   async headers() {
