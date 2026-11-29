@@ -66,7 +66,8 @@ export async function getUser(): Promise<SessionUser | null> {
   try {
     const h = await headers();
     const bearer = h.get('authorization')?.replace(/^Bearer\s+/i, '');
-    const token = bearer || (await cookies()).get(SESSION_COOKIE)?.value;
+    const cookieStore = await cookies();
+    const token = bearer || cookieStore.get(SESSION_COOKIE)?.value;
     const uid = readSession(token);
     if (!uid) return null;
     return await one<SessionUser>('select id, email, role, full_name from users where id = $1 and active', [uid]);
