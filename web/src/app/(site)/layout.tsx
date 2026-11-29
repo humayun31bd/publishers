@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getSessionUser as getUser } from '@/lib/session';
 import { isStaff } from '@/lib/rbac';
-import SupportWidget from '@/components/SupportWidget';
+import SupportWidget, { SupportLinks } from '@/components/SupportWidget';
 import ThemeToggle from '@/components/ThemeToggle';
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -27,6 +27,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <footer className="mx-auto max-w-6xl border-t px-4 py-6">
+        <p className="mb-3 text-sm font-semibold">Need help? ARGG Support Center</p>
+        <SupportLinks />
+      </footer>
       {/* mobile-first bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-white text-center text-xs md:hidden">
         {[['/', 'Home'], ['/books', 'Books'], ['/library', 'Library'], ['/cart', 'Cart'], [user ? '/dashboard' : '/login', user ? 'Studio' : 'Login']].map(([h, l]) => (

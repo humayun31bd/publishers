@@ -1,0 +1,10 @@
+const B = process.env.BASE || 'https://publisher.arggbd.com';
+const w = await fetch(B + '/support-widget.js');
+console.log('widget.js', w.status, (await w.text()).length, 'bytes');
+const c = await fetch(B + '/api/v1/widget/config?assistant_id=publisher');
+console.log('config', c.status);
+const r = await fetch(B + '/api/v1/chat', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ message: 'Hello, I need help', session_id: 'pubtest-' + Date.now(), assistant_id: 'publisher' }) });
+const j = await r.json().catch(() => ({}));
+console.log('chat', r.status, String(j.reply || JSON.stringify(j)).slice(0, 160));
+const h = await (await fetch(B + '/')).text();
+console.log('footer links:', ['/voice', '/meet', 'support@arggbd.com'].map((x) => `${x}=${h.includes(x)}`).join(' '));

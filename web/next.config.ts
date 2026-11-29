@@ -17,6 +17,14 @@ const config: NextConfig = {
     ];
   },
   images: { remotePatterns: [] },
+  // Shared ARGG support center (AI chat, human handoff) proxied same-origin, so support.arggbd.com needs no changes.
+  async rewrites() {
+    const s = process.env.SUPPORT_UPSTREAM || 'https://support.arggbd.com';
+    return [
+      { source: '/support-widget.js', destination: `${s}/widget.js` },
+      { source: '/api/v1/:path*', destination: `${s}/api/v1/:path*` },
+    ];
+  },
 };
 
 export default config;
