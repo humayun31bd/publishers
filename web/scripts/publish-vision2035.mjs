@@ -34,6 +34,8 @@ const IMAGE_TITLES = {
   15: 'বিচারব্যবস্থা, আইনের শাসন ও ন্যায়বিচার',
 };
 const BN_WORDS = ['এক', 'দুই', 'তিন', 'চার', 'পাঁচ', 'ছয়', 'সাত', 'আট', 'নয়', 'দশ'];
+// Chapters supplied as PDF (text layer is garbled for Bangla, so pages are rendered as images).
+const PDF_TITLES = { 1: 'রাষ্ট্রচিন্তা ও বাংলাদেশের জাতীয় বাস্তবতা' };
 
 /** Page images of a DOCX in document order. */
 async function docxImages(file) {
@@ -50,13 +52,35 @@ async function docxImages(file) {
   return out;
 }
 
+/** Renders a PDF to PNG page images (1224px wide) with PyMuPDF. Used when a chapter's text layer is unreliable. */
+async function pdfImages(file) {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, readdirSync } = await import('node:fs');
+  const os = await import('node:os');
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'pdfpages-'));
+  execFileSync('python', ['-c', 'import pymupdf,sys\nd=pymupdf.open(sys.argv[1])\nfor i,p in enumerate(d): p.get_pixmap(dpi=144).save(f"{sys.argv[2]}/p{i:03d}.png")', file, dir]);
+  const out = [];
+  for (const f of readdirSync(dir).sort()) out.push({ name: f, data: await readFile(path.join(dir, f)) });
+  return out;
+}
+
 // 1. Collect chapter files and their numbers (Bangla or English digits in file name).
-const files = (await readdir(SRC)).filter((f) => f.endsWith('.docx') && !f.startsWith('~$'));
+// A PDF for a chapter number takes priority over a DOCX with the same number (rendered as page images).
+const all = (await readdir(SRC)).filter((f) => /\.(docx|pdf)$/i.test(f) && !f.startsWith('~$'));
+const numOf = (f) => Number((toEn(f).match(/(\d+)/) || [])[1]);
+const pdfNums = new Set(all.filter((f) => /\.pdf$/i.test(f)).map(numOf));
+const files = all.filter((f) => /\.pdf$/i.test(f) || !pdfNums.has(numOf(f)));
 const chapters = [];
 for (const f of files) {
   const m = toEn(f).match(/(\d+)/);
   if (!m) { console.warn('skip (no chapter number):', f); continue; }
   const n = Number(m[1]);
+  if (/\.pdf$/i.test(f)) {
+    const images = await pdfImages(path.join(SRC, f));
+    const t = PDF_TITLES[n] ?? IMAGE_TITLES[n] ?? '';
+    chapters.push({ n, file: f, title: `অধ্যায় ${toBn(n)}${t ? ': ' + t : ''}`, images });
+    continue;
+  }
   const raw = (await mammoth.extractRawText({ path: path.join(SRC, f) })).value;
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (raw.trim().length < 200) {
