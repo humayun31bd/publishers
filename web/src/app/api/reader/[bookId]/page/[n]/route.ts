@@ -3,6 +3,8 @@ import { getUser, canRead, isUuid } from '@/lib/auth';
 import { verifyReaderToken } from '@/lib/reader-token';
 import { one } from '@/lib/db';
 import { loadPage } from '@/lib/books';
+import { PAGE_IMG } from '@/lib/publishing';
+import { readPageImage } from '@/lib/storage';
 import { rateLimit } from '@/lib/rate-limit';
 import { handle } from '@/lib/http';
 
@@ -34,5 +36,15 @@ export const GET = handle(async (req: NextRequest, { params }: { params: Promise
       one(`insert into reading_progress (user_id, book_id, page) values ($1,$2,$3) on conflict (user_id, book_id) do update set page = excluded.page, updated_at = now()`, [user.id, bookId, page]),
     ]);
   }
-  return NextResponse.json({ page, ...data }, { headers: { 'Cache-Control': 'no-store, private' } });
+  // Image pages (rendered/scanned chapters) are returned inline, only after the same entitlement checks.
+  let image: string | undefined;
+  if (data.text?.startsWith(PAGE_IMG)) {
+    const key = data.text.slice(PAGE_IMG.length);
+    const buf = await readPageImage(bookId, key);
+    if (!buf) return NextResponse.json({ error: 'Page image missing' }, { status: 404 });
+    const mime = key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+    image = `data:${mime};base64,${buf.toString('base64')}`;
+    data.text = '';
+  }
+  return NextResponse.json({ page, ...data, image }, { headers: { 'Cache-Control': 'no-store, private' } });
 });

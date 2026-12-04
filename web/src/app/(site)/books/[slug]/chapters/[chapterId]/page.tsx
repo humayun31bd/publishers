@@ -29,7 +29,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
           <div className="text-sm text-stone-500">Chapter {c.position}</div>
           <h1 className="font-serif text-2xl font-bold">{c.title}</h1>
           {c.signature && <div className="text-xs text-brand">🔏 Digitally signed chapter</div>}
-          <Link href={`/read/${book.id}`} className="btn mt-2">Read this chapter</Link>
+          <Link href={`/read/${book.id}?c=${c.id}`} className="btn mt-2">Read this chapter</Link>
         </div>
       </div>
       <Comments chapterId={c.id} loggedIn={!!user} />

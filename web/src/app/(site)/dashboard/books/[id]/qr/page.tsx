@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+﻿import { notFound } from 'next/navigation';
 import { getUser, isUuid } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { bookQrUrl, chapterQrUrl, qrDataUrl } from '@/lib/qr';
@@ -31,7 +31,7 @@ export default async function QrSheet({ params }: { params: Promise<{ id: string
           <div key={c.id} className="card p-3 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={c.qr} alt="" className="mx-auto w-32" />
-            <div className="text-xs text-stone-500">Chapter {c.position} • comments</div>
+            <div className="text-xs text-stone-500">Chapter {c.position} • scan to read</div>
             <div className="text-sm font-medium">{c.title}</div>
             <a className="text-xs text-brand underline" href={`/api/qr/chapter/${c.id}?format=png`}>PNG</a>
           </div>

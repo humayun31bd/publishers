@@ -21,14 +21,29 @@ export async function extractText(name: string, buf: Buffer): Promise<string> {
   throw new HttpError(415, 'Upload .docx, .pdf, .txt or .md');
 }
 
-/** Replaces all chapters of a book. Book returns to draft (must be re-published / re-signed). */
-export async function importChapters(bookId: string, parts: { title: string; body: string }[]) {
-  const rows = parts.filter((p) => p.body.trim()).map((p, i) => ({ position: i + 1, title: p.title.slice(0, 200), pages: paginate(p.body) }));
+/**
+ * Replaces the content of a book's chapters. Book returns to draft (must be re-published / re-signed).
+ * Chapters are upserted by position so chapter ids (and therefore printed chapter QR codes) stay stable
+ * across manuscript revisions. Only chapters beyond the new count are removed.
+ */
+export const PAGE_IMG = '@img:';
+
+export async function importChapters(bookId: string, parts: { title: string; body?: string; images?: string[] }[]) {
+  const rows = parts
+    .map((p) => ({ title: p.title, pages: p.images?.length ? p.images.map((k) => PAGE_IMG + k) : p.body?.trim() ? paginate(p.body) : [] }))
+    .filter((p) => p.pages.length)
+    .map((p, i) => ({ position: i + 1, title: p.title.slice(0, 200), pages: p.pages }));
   if (!rows.length) throw new HttpError(422, 'No readable text found in manuscript');
   const pageCount = rows.reduce((s, r) => s + r.pages.length, 0);
   await tx(async (c) => {
-    await c.query('delete from chapters where book_id = $1', [bookId]);
-    for (const r of rows) await c.query('insert into chapters (book_id, position, title, pages) values ($1,$2,$3,$4)', [bookId, r.position, r.title, JSON.stringify(r.pages)]);
+    await c.query('delete from chapters where book_id = $1 and position > $2', [bookId, rows.length]);
+    for (const r of rows) {
+      const u = await c.query(
+        'update chapters set title = $3, pages = $4, content_hash = null, signature = null where book_id = $1 and position = $2',
+        [bookId, r.position, r.title, JSON.stringify(r.pages)],
+      );
+      if (!u.rowCount) await c.query('insert into chapters (book_id, position, title, pages) values ($1,$2,$3,$4)', [bookId, r.position, r.title, JSON.stringify(r.pages)]);
+    }
     await c.query(`update books set page_count = $2, signature = null, content_hash = null, status = case when status = 'published' then 'draft' else status end, updated_at = now() where id = $1`, [bookId, pageCount]);
   });
   return { chapters: rows.map((r) => ({ title: r.title, pages: r.pages.length })), page_count: pageCount };

@@ -25,6 +25,29 @@ export async function savePrivate(folder: string, filename: string, data: Buffer
   await writeFile(path.join(dir, `${Date.now()}-${safe(filename)}`), data);
 }
 
+/** Page images for image-based chapters (scanned/rendered pages). Private, content-addressed: key = sha256.ext */
+const PAGE_KEY = /^[a-f0-9]{64}\.(png|jpg|webp)$/;
+export const isPageKey = (k: string) => PAGE_KEY.test(k);
+
+export async function savePageImage(bookId: string, ext: string, data: Buffer) {
+  const { createHash } = await import('node:crypto');
+  const key = `${createHash('sha256').update(data).digest('hex')}.${ext.toLowerCase().replace('jpeg', 'jpg')}`;
+  if (!isPageKey(key)) throw new Error('Unsupported image type');
+  const dir = path.join(PRIVATE, 'pages', safe(bookId));
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, key), data);
+  return key;
+}
+
+export async function readPageImage(bookId: string, key: string) {
+  if (!isPageKey(key)) return null;
+  try {
+    return await readFile(path.join(PRIVATE, 'pages', safe(bookId), key));
+  } catch {
+    return null;
+  }
+}
+
 export async function readPublic(parts: string[]) {
   const p = path.resolve(PUBLIC, ...parts.map(safe));
   if (!p.startsWith(PUBLIC + path.sep)) return null;

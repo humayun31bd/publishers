@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Toc = { id: string; title: string; page_start: number; page_count: number }[];
-type Page = { page: number; text: string; chapterTitle: string; chapterId: string; isChapterStart: boolean };
+type Page = { page: number; text: string; chapterTitle: string; chapterId: string; isChapterStart: boolean; image?: string; img?: HTMLImageElement };
 
 const W = 600, H = 860;
 
@@ -20,6 +20,13 @@ function drawPage(c: HTMLCanvasElement, p: Page | null, watermark: string, locke
     ctx.fillText(locked ?? 'Loading…', W / 2, H / 2);
     return;
   }
+  if (p.img) {
+    // Image page (pre-rendered chapter page): fit inside the leaf, keep aspect ratio.
+    const s = Math.min(W / p.img.naturalWidth, H / p.img.naturalHeight);
+    const iw = p.img.naturalWidth * s, ih = p.img.naturalHeight * s;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(p.img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+  } else {
   let y = 70;
   ctx.textAlign = 'left';
   if (p.isChapterStart) {
@@ -42,8 +49,9 @@ function drawPage(c: HTMLCanvasElement, p: Page | null, watermark: string, locke
     y += 8;
     if (y > H - 60) break;
   }
+  }
   ctx.font = '13px sans-serif'; ctx.fillStyle = '#888'; ctx.textAlign = 'center';
-  ctx.fillText(String(p.page + 1), W / 2, H - 25);
+  if (!p.img) ctx.fillText(String(p.page + 1), W / 2, H - 25);
   // watermark
   ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = '#0f5132'; ctx.font = '16px sans-serif';
   ctx.translate(W / 2, H / 2); ctx.rotate(-Math.PI / 6);
@@ -51,10 +59,10 @@ function drawPage(c: HTMLCanvasElement, p: Page | null, watermark: string, locke
   ctx.restore();
 }
 
-export default function FlipReader(props: { bookId: string; slug: string; title: string; pageCount: number; previewPages: number; toc: Toc; loggedIn: boolean; free?: boolean }) {
+export default function FlipReader(props: { bookId: string; slug: string; title: string; pageCount: number; previewPages: number; toc: Toc; loggedIn: boolean; free?: boolean; initialPage?: number }) {
   const { bookId, pageCount, toc } = props;
   const previewPages = props.free ? 0 : props.previewPages;
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(props.initialPage ?? 0);
   const [anim, setAnim] = useState<'' | 'turn-next' | 'turn-prev'>('');
   const [hidden, setHidden] = useState(false);
   const [locked, setLocked] = useState<string | null>(null);
@@ -85,6 +93,13 @@ export default function FlipReader(props: { bookId: string; slug: string; title:
     if (r.status === 402) return props.loggedIn ? 'Purchase this book to continue reading' : 'Login & purchase to continue';
     if (!r.ok) return (await r.json()).error ?? 'Error';
     const p = (await r.json()) as Page;
+    if (p.image) {
+      const img = new Image();
+      img.src = p.image;
+      await img.decode().catch(() => undefined);
+      p.img = img;
+      p.image = undefined;
+    }
     if (cache.current.size > 6) cache.current.delete(cache.current.keys().next().value!);
     cache.current.set(n, p);
     return p;
