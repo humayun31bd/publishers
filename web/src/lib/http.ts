@@ -23,9 +23,11 @@ export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || 'http://localh
 
 export const formatBDT = (minor: number) => `৳${(minor / 100).toLocaleString('en-BD', { minimumFractionDigits: 0 })}`;
 
-export const slugify = (s: string) =>
-  s.toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) +
-  '-' + Math.random().toString(36).slice(2, 6);
+export const slugify = (s: string) => {
+  // ASCII-only slugs: non-Latin titles (e.g. Bangla) break URLs/redirect headers, so fall back to "book".
+  const base = s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'book';
+  return base + '-' + Math.random().toString(36).slice(2, 6);
+};
 
 export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 

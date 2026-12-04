@@ -16,6 +16,8 @@ export async function listBooks(opts: { q?: string | null; limit?: number } = {}
 
 /** Public book detail + TOC (never page text). Accepts id or slug. */
 export async function getBookPublic(idOrSlug: string) {
+  // Route params arrive percent-encoded for non-ASCII (e.g. Bangla) slugs.
+  try { idOrSlug = decodeURIComponent(idOrSlug).normalize('NFC'); } catch { /* keep raw */ }
   const book = await one(
     `select b.id, b.slug, b.title, b.subtitle, b.description, b.language, b.isbn, b.cover_url, b.price_minor, b.currency,
             b.preview_pages, b.page_count, b.status, b.content_hash, b.signature, b.signed_at, b.published_at,

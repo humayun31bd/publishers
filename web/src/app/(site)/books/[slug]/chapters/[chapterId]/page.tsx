@@ -8,7 +8,9 @@ import Comments from '@/components/Comments';
 export const dynamic = 'force-dynamic';
 
 export default async function ChapterPage({ params }: { params: Promise<{ slug: string; chapterId: string }> }) {
-  const { slug, chapterId } = await params;
+  const { slug: rawSlug, chapterId } = await params;
+  let slug = rawSlug;
+  try { slug = decodeURIComponent(rawSlug).normalize('NFC'); } catch { /* keep raw */ }
   if (!isUuid(chapterId)) notFound();
   const c = await one(
     `select c.id, c.title, c.position, c.signature, json_build_object('id', b.id, 'slug', b.slug, 'title', b.title, 'status', b.status) as books
@@ -21,7 +23,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
   const qr = await qrDataUrl(chapterQrUrl(c.id));
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link href={`/books/${slug}`} className="text-sm text-brand">← {book.title}</Link>
+      <Link href={`/books/${encodeURIComponent(slug)}`} className="text-sm text-brand">← {book.title}</Link>
       <div className="card flex items-center gap-4 p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={qr} alt="Chapter QR" className="w-28" />

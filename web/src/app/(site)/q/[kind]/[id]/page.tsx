@@ -8,7 +8,7 @@ export default async function QrResolve({ params }: { params: Promise<{ kind: st
   if (!isUuid(id)) notFound();
   if (kind === 'b') {
     const b = await one('select slug from books where id = $1', [id]);
-    if (b) redirect(`/books/${b.slug}`);
+    if (b) redirect(`/books/${encodeURIComponent(b.slug)}`);
   }
   if (kind === 'c') {
     const c = await one('select c.id, c.book_id from chapters c join books b on b.id = c.book_id where c.id = $1', [id]);
