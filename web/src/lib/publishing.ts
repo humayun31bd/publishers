@@ -36,6 +36,15 @@ export async function importChapters(bookId: string, parts: { title: string; bod
   if (!rows.length) throw new HttpError(422, 'No readable text found in manuscript');
   const pageCount = rows.reduce((s, r) => s + r.pages.length, 0);
   await tx(async (c) => {
+    // Chapter QR codes are printed in books, so a chapter of a book that was ever published can never be removed.
+    const extra = await c.query<{ position: number }>(
+      `select ch.position from chapters ch join books b on b.id = ch.book_id
+        where ch.book_id = $1 and ch.position > $2 and b.published_at is not null order by ch.position`,
+      [bookId, rows.length],
+    );
+    if (extra.rows.length) {
+      throw new HttpError(409, `This book is published and its chapter QR codes are permanent. The new content has ${rows.length} chapters but chapter(s) ${extra.rows.map((r) => r.position).join(', ')} already exist. Upload all chapters.`);
+    }
     await c.query('delete from chapters where book_id = $1 and position > $2', [bookId, rows.length]);
     for (const r of rows) {
       const u = await c.query(

@@ -41,16 +41,17 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
   return NextResponse.json({ book });
 });
 
-/** Delete: hard delete only if never sold, otherwise archive (keeps buyers' access records). */
+/** Delete: hard delete only if never sold and never published, otherwise archive (keeps buyers' access and printed QR codes). */
 export const DELETE = handle(async (_req: Request, ctx: Ctx) => {
   const id = await getId(ctx);
   const { user, scope } = await authorize('books', 'delete');
   await assertBookScope(user, scope, id);
   const sold = await one('select 1 from order_items where book_id = $1 limit 1', [id]);
-  if (sold) {
+  const everPublished = await one('select 1 from books where id = $1 and published_at is not null', [id]);
+  if (sold || everPublished) {
     await one(`update books set status = 'archived', updated_at = now() where id = $1`, [id]);
     await audit(user.id, 'archive', 'books', id);
-    return NextResponse.json({ archived: true, note: 'Book has sales, archived instead of deleted' });
+    return NextResponse.json({ archived: true, note: sold ? 'Book has sales, archived instead of deleted' : 'Book was published (QR codes are permanent), archived instead of deleted' });
   }
   await one('delete from books where id = $1', [id]);
   await audit(user.id, 'delete', 'books', id);
