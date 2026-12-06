@@ -7,8 +7,8 @@ import ThemeToggle from '@/components/ThemeToggle';
 import LangToggle from '@/components/LangToggle';
 import { LANG_COOKIE, normalizeLang, t } from '@/lib/i18n';
 
-// Support (footer links + floating chat widget) is hidden for now. Set SHOW_SUPPORT=true in .env.production to show it again.
-const SHOW_SUPPORT = process.env.SHOW_SUPPORT === 'true';
+// Support (footer links + floating chat widget) is on. Set SHOW_SUPPORT=false in .env.production to show it again.
+const SHOW_SUPPORT = process.env.SHOW_SUPPORT !== 'false';
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser().catch(() => null);

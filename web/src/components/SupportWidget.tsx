@@ -17,9 +17,10 @@ export default function SupportWidget({ lang }: { lang: Lang }) {
     if (document.getElementById('argg-support-widget')) { w.ArggSupport?.setLang?.(lang); return; }
     const s = document.createElement('script');
     s.id = 'argg-support-widget';
-    s.src = '/support-widget.js';
+    // Talk to support.arggbd.com directly so chat, voice (WebSocket), call and video all work.
+    s.src = `${SUPPORT}/widget.js`;
     s.async = true;
-    s.setAttribute('data-api-url', window.location.origin);
+    s.setAttribute('data-api-url', SUPPORT);
     s.setAttribute('data-support-url', SUPPORT);
     s.setAttribute('data-assistant-id', PROJECT);
     s.setAttribute('data-lang', lang);
