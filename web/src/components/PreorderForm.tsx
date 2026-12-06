@@ -6,6 +6,12 @@ import { PaymentDetails } from './PaymentDetails';
 type BookOpt = { id: string; title: string; price_minor?: number };
 
 const T = {
+  buyTag: { bn: 'অর্ডার করুন', en: 'Order now' },
+  buyTitle: { bn: 'বই কিনুন, লগইন ছাড়াই', en: 'Buy the book, no login needed' },
+  buySub: { bn: 'ফর্মটি পূরণ করুন, নিচের ব্যাংক বা বিকাশ নম্বরে টাকা পাঠান। পেমেন্ট নিশ্চিত হলে মুদ্রিত বই কুরিয়ারে পাঠানো হবে, ডিজিটাল কপির লিংক ইমেইল বা হোয়াটসঅ্যাপে পাঠানো হবে।', en: 'Fill in the form and pay to the bank or bKash below. After payment is confirmed we ship the printed book by courier, and send the digital copy link by e-mail or WhatsApp.' },
+  buySubmit: { bn: 'অর্ডার নিশ্চিত করুন', en: 'Place order' },
+  total: { bn: 'মোট', en: 'Total' },
+  digitalHint: { bn: 'ডিজিটাল কপির লিংক ইমেইল বা হোয়াটসঅ্যাপে পাঠানো হবে। ইমেইল দিলে দ্রুত পাবেন।', en: 'The digital copy link is sent by e-mail or WhatsApp. Add your e-mail to get it faster.' },
   tag: { bn: 'প্রি-অর্ডার', en: 'Pre-order' },
   title: { bn: 'আপনার কপি আগেই সংরক্ষণ করুন', en: 'Reserve Your Copy Early' },
   sub: { bn: 'ফর্মটি পূরণ করুন, আমাদের টিম ফোনে যোগাযোগ করে অর্ডার নিশ্চিত করবে। এখন কোনো পেমেন্ট লাগবে না।', en: 'Fill in the form and our team will call you to confirm. No payment needed now.' },
@@ -40,13 +46,14 @@ const T = {
 
 const input = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-stone-700 dark:bg-stone-900';
 
-export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books: BookOpt[]; defaultBookId?: string }) {
+export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: { lang: Lang; books: BookOpt[]; defaultBookId?: string; mode?: 'preorder' | 'buy' }) {
   const tx = (k: keyof typeof T) => T[k][lang];
+  const buy = mode === 'buy';
   const [bookSel, setBookSel] = useState(books.find((b) => b.id === defaultBookId)?.id ?? books[0]?.id ?? 'other');
   const [format, setFormat] = useState<'print' | 'ebook' | 'both'>('print');
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState('');
-  const [receipt, setReceipt] = useState<{ order_no?: string; created_at?: string; book_title?: string; quantity?: number } | null>(null);
+  const [receipt, setReceipt] = useState<{ order_no?: string; created_at?: string; book_title?: string; quantity?: number; total_minor?: number } | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -66,8 +73,11 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
       address: get('address'),
       note: get('note'),
       website: get('website'),
+      source: buy ? 'buy_now' : 'preorder',
     };
-    if (!body.book_title || !body.full_name || !body.phone || !body.district || !body.address) return setError(tx('required'));
+    const needsAddress = format !== 'ebook';
+    if (!body.book_title || !body.full_name || !body.phone || (needsAddress && (!body.district || !body.address))) return setError(tx('required'));
+    if (!needsAddress) { body.district = body.district || 'N/A'; body.address = body.address || 'Digital copy, no delivery'; }
     setState('sending');
     try {
       const r = await fetch('/api/preorders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -84,9 +94,9 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
   return (
     <section id="preorder" className="card grid gap-8 overflow-hidden p-6 md:grid-cols-[1fr_1.4fr] md:p-10">
       <div className="space-y-3">
-        <span className="text-xs font-semibold uppercase tracking-widest text-[#B8913A]">{tx('tag')}</span>
-        <h2 className="font-serif text-3xl font-bold leading-tight">{tx('title')}</h2>
-        <p className="text-sm text-stone-600 dark:text-stone-300">{tx('sub')}</p>
+        <span className="text-xs font-semibold uppercase tracking-widest text-[#B8913A]">{tx(buy ? 'buyTag' : 'tag')}</span>
+        <h2 className="font-serif text-3xl font-bold leading-tight">{tx(buy ? 'buyTitle' : 'title')}</h2>
+        <p className="text-sm text-stone-600 dark:text-stone-300">{tx(buy ? 'buySub' : 'sub')}</p>
       </div>
 
       {state === 'done' ? (
@@ -96,6 +106,7 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
             <dt className="font-medium">{tx('orderNo')}</dt><dd className="font-mono text-base font-bold">{receipt?.order_no ?? '-'}</dd>
             <dt className="font-medium">{tx('orderDate')}</dt><dd>{new Date(receipt?.created_at ?? Date.now()).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</dd>
             <dt className="font-medium">{tx('book')}</dt><dd>{receipt?.book_title} × {receipt?.quantity ?? 1}</dd>
+            {!!receipt?.total_minor && <><dt className="font-medium">{tx('total')}</dt><dd className="font-bold">৳{(receipt.total_minor / 100).toLocaleString()}</dd></>}
             <dt className="font-medium">{tx('delivery')}</dt><dd>{tx('within72')}</dd>
             <dt className="font-medium">{tx('status')}</dt><dd><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{tx('unpaid')}</span></dd>
           </dl>
@@ -147,7 +158,8 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
               ))}
             </div>
           </div>
-          <>
+          {format !== 'ebook' ? (
+            <>
               <label className="space-y-1">
                 <span className="text-sm font-medium">{tx('district')} *</span>
                 <input name="district" required maxLength={80} className={input} />
@@ -157,6 +169,9 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
                 <textarea name="address" required rows={2} maxLength={500} autoComplete="street-address" className={input} />
               </label>
             </>
+          ) : (
+            <p className="rounded-xl bg-violet-50 p-3 text-xs text-violet-900 dark:bg-violet-950/40 dark:text-violet-200 sm:col-span-2">💻 {tx('digitalHint')}</p>
+          )}
           <label className="space-y-1 sm:col-span-2">
             <span className="text-sm font-medium">{tx('note')}</span>
             <textarea name="note" rows={2} maxLength={1000} className={input} />
@@ -165,7 +180,7 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
           <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 sm:col-span-2">{tx('payWarn')} {tx('delivery')}: {tx('within72')}.</p>
           <PaymentDetails lang={lang} className="sm:col-span-2" />
           <button type="submit" disabled={state === 'sending'} className="rounded-xl bg-[#B8913A] px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-[#c9a227] disabled:opacity-60 sm:col-span-2">
-            {state === 'sending' ? tx('sending') : tx('submit')}
+            {state === 'sending' ? tx('sending') : tx(buy ? 'buySubmit' : 'submit')}
           </button>
         </form>
       )}

@@ -17,7 +17,7 @@ const MATRIX: Record<Role, Partial<Record<Resource, Partial<Record<Action, true 
     authors: { read: true, create: true, update: true, delete: true },
     publishers: { read: true, create: true, update: true, delete: true },
     users: { read: true, create: true, update: true, delete: true },
-    orders: { read: true },
+    orders: { read: true, update: true },
     audit: { read: true },
   },
   editor: {
@@ -25,7 +25,7 @@ const MATRIX: Record<Role, Partial<Record<Resource, Partial<Record<Action, true 
     books: { read: true, create: true, update: true, delete: true, publish: true },
     authors: { read: true, create: true, update: true },
     publishers: { read: true, create: true, update: true },
-    orders: { read: true },
+    orders: { read: true, update: true },
   },
   publisher: {
     dashboard: { read: true },

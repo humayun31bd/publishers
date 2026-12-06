@@ -9,6 +9,7 @@ const NAV: { href: string; label: string; icon: string; res: string }[] = [
   { href: '/admin', label: 'Dashboard', icon: '📊', res: 'dashboard' },
   { href: '/admin/books', label: 'Books', icon: '📚', res: 'books' },
   { href: '/admin/books/new', label: 'Publish book', icon: '🚀', res: 'books' },
+  { href: '/admin/orders', label: 'Orders', icon: '🧾', res: 'orders' },
   { href: '/admin/authors', label: 'Authors', icon: '✍️', res: 'authors' },
   { href: '/admin/publishers', label: 'Publishers', icon: '🏢', res: 'publishers' },
   { href: '/admin/users', label: 'Users & roles', icon: '👥', res: 'users' },
