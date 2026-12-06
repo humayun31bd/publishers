@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PaymentDetails } from '@/components/PaymentDetails';
 
 const bdt = (m: number) => `৳${(m / 100).toLocaleString()}`;
 
@@ -48,6 +49,7 @@ export default function Cart() {
         </div>
       )}
       <p className="text-xs text-stone-500">Secure payment by SSLCommerz. Books are added to your Library instantly after payment. Digital books are read online only and cannot be downloaded.</p>
+      <PaymentDetails lang="bn" />
     </div>
   );
 }

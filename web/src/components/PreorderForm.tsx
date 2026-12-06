@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Lang } from '@/lib/i18n';
+import { PaymentDetails } from './PaymentDetails';
 
 type BookOpt = { id: string; title: string; price_minor?: number };
 
@@ -99,6 +100,7 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
             <dt className="font-medium">{tx('status')}</dt><dd><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{tx('unpaid')}</span></dd>
           </dl>
           <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{tx('payWarn')}</p>
+          <PaymentDetails lang={lang} />
           <p className="text-xs">{tx('save')}</p>
           <button onClick={() => { setReceipt(null); setState('idle'); }} className="rounded-xl border border-emerald-700 px-4 py-2 text-sm">{tx('again')}</button>
         </div>
@@ -161,6 +163,7 @@ export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books
           </label>
           {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
           <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 sm:col-span-2">{tx('payWarn')} {tx('delivery')}: {tx('within72')}.</p>
+          <PaymentDetails lang={lang} className="sm:col-span-2" />
           <button type="submit" disabled={state === 'sending'} className="rounded-xl bg-[#B8913A] px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-[#c9a227] disabled:opacity-60 sm:col-span-2">
             {state === 'sending' ? tx('sending') : tx('submit')}
           </button>
