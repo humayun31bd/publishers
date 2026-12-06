@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { SubmitModal } from '@/components/SubmitModal';
+import { PreorderForm } from '@/components/PreorderForm';
 import type { Lang } from '@/lib/i18n';
 
 type Book = { id: string; slug: string; title: string; subtitle?: string | null; cover_url?: string | null; price_minor: number; page_count: number; authors?: { pen_name?: string } };
@@ -15,6 +16,7 @@ const T = {
     en: 'From Helpless Individual to Distinct Unity of the Collective Strength. We turn individual manuscripts into meticulously edited, signed, and distributed works of lasting value.',
   },
   explore: { bn: 'বইগুলো দেখুন', en: 'Explore Our Books' },
+  preorder: { bn: 'প্রি-অর্ডার করুন', en: 'Pre-order Now' },
   submit: { bn: 'পাণ্ডুলিপি জমা দিন', en: 'Submit Your Manuscript' },
   featured: { bn: 'নির্বাচিত বই', en: 'Featured Book' },
   readFree: { bn: 'বিনামূল্যে পড়ুন', en: 'Read free' },
@@ -86,10 +88,14 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
           <p className="text-lg leading-relaxed text-stone-300">{tx('heroSub')}</p>
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link href="/books" className="rounded-xl bg-[#B8913A] px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-[#c9a227]">{tx('explore')}</Link>
+            <a href="#preorder" className="rounded-xl bg-white px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-stone-200">{tx('preorder')}</a>
             <button onClick={() => setModal(true)} className="rounded-xl border border-stone-400 px-6 py-3 font-medium text-white transition hover:bg-white/10">{tx('submit')}</button>
           </div>
         </div>
       </section>
+
+      {/* Pre-order entry form */}
+      <PreorderForm lang={lang} defaultBookId={featured?.id} books={books.map((b) => ({ id: b.id, title: b.title, price_minor: b.price_minor }))} />
 
       {/* Featured book with chapter list */}
       {featured && (
@@ -105,7 +111,14 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
                 {featured.price_minor === 0 && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{tx('free')}</span>}
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link href={`/read/${featured.id}`} className="btn">{tx('readFree')}</Link>
+                {featured.price_minor === 0 ? (
+                  <Link href={`/read/${featured.id}`} className="btn">{tx('readFree')}</Link>
+                ) : (
+                  <>
+                    <span className="self-center text-xl font-bold text-brand">৳{(featured.price_minor / 100).toLocaleString()}</span>
+                    <a href="#preorder" className="btn">{tx('preorder')}</a>
+                  </>
+                )}
                 <Link href={`/books/${encodeURIComponent(featured.slug)}`} className="rounded-xl border px-4 py-2 text-sm font-medium hover:border-brand">{tx('details')}</Link>
               </div>
               <p className="text-xs text-stone-500">{tx('chapterHint')}</p>

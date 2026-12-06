@@ -1,0 +1,171 @@
+'use client';
+import { useState } from 'react';
+import type { Lang } from '@/lib/i18n';
+
+type BookOpt = { id: string; title: string; price_minor?: number };
+
+const T = {
+  tag: { bn: 'প্রি-অর্ডার', en: 'Pre-order' },
+  title: { bn: 'আপনার কপি আগেই সংরক্ষণ করুন', en: 'Reserve Your Copy Early' },
+  sub: { bn: 'ফর্মটি পূরণ করুন, আমাদের টিম ফোনে যোগাযোগ করে অর্ডার নিশ্চিত করবে। এখন কোনো পেমেন্ট লাগবে না।', en: 'Fill in the form and our team will call you to confirm. No payment needed now.' },
+  book: { bn: 'বই', en: 'Book' },
+  otherBook: { bn: 'অন্য বই (নাম লিখুন)', en: 'Other book (type title)' },
+  bookTitle: { bn: 'বইয়ের নাম', en: 'Book title' },
+  name: { bn: 'পূর্ণ নাম', en: 'Full name' },
+  phone: { bn: 'মোবাইল নম্বর', en: 'Mobile number' },
+  email: { bn: 'ইমেইল (ঐচ্ছিক)', en: 'Email (optional)' },
+  qty: { bn: 'পরিমাণ', en: 'Quantity' },
+  format: { bn: 'ধরন', en: 'Format' },
+  print: { bn: 'মুদ্রিত', en: 'Print' },
+  ebook: { bn: 'ই-বুক', en: 'eBook' },
+  both: { bn: 'দুটোই', en: 'Both' },
+  district: { bn: 'জেলা', en: 'District' },
+  address: { bn: 'ডেলিভারি ঠিকানা', en: 'Delivery address' },
+  note: { bn: 'মন্তব্য (ঐচ্ছিক)', en: 'Note (optional)' },
+  submit: { bn: 'প্রি-অর্ডার করুন', en: 'Place Pre-order' },
+  sending: { bn: 'পাঠানো হচ্ছে...', en: 'Sending...' },
+  thanks: { bn: 'ধন্যবাদ! আপনার প্রি-অর্ডার গ্রহণ করা হয়েছে। শীঘ্রই আমরা যোগাযোগ করব।', en: 'Thank you! Your pre-order was received. We will contact you shortly.' },
+  again: { bn: 'আরেকটি অর্ডার', en: 'Another order' },
+  required: { bn: 'প্রয়োজনীয় ঘর পূরণ করুন (নাম, মোবাইল, জেলা, ঠিকানা)', en: 'Please fill the required fields (name, mobile, district, address)' },
+  orderNo: { bn: 'অর্ডার নং', en: 'Order #' },
+  orderDate: { bn: 'অর্ডারের তারিখ', en: 'Order date' },
+  delivery: { bn: 'ডেলিভারি', en: 'Delivery' },
+  within72: { bn: 'পেমেন্টের পর ৭২ ঘণ্টার মধ্যে', en: 'Within 72 hours after payment' },
+  payWarn: { bn: '⚠️ পেমেন্ট ছাড়া বই ডেলিভারি করা হবে না। আমাদের টিম পেমেন্টের জন্য আপনার সাথে যোগাযোগ করবে।', en: '⚠️ Books are not delivered without payment. Our team will contact you to collect payment.' },
+  status: { bn: 'অবস্থা', en: 'Status' },
+  unpaid: { bn: 'পেমেন্ট বাকি', en: 'Payment pending' },
+  save: { bn: 'অর্ডার নম্বরটি সংরক্ষণ করুন।', en: 'Please keep your order number.' },
+} as const;
+
+const input = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-stone-700 dark:bg-stone-900';
+
+export function PreorderForm({ lang, books, defaultBookId }: { lang: Lang; books: BookOpt[]; defaultBookId?: string }) {
+  const tx = (k: keyof typeof T) => T[k][lang];
+  const [bookSel, setBookSel] = useState(books.find((b) => b.id === defaultBookId)?.id ?? books[0]?.id ?? 'other');
+  const [format, setFormat] = useState<'print' | 'ebook' | 'both'>('print');
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState<{ order_no?: string; created_at?: string; book_title?: string; quantity?: number } | null>(null);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError('');
+    const f = new FormData(e.currentTarget);
+    const get = (k: string) => String(f.get(k) ?? '').trim();
+    const isOther = bookSel === 'other';
+    const body = {
+      book_id: isOther ? null : bookSel,
+      book_title: isOther ? get('book_title') : books.find((b) => b.id === bookSel)?.title ?? '',
+      full_name: get('full_name'),
+      phone: get('phone'),
+      email: get('email'),
+      quantity: Number(get('quantity') || 1),
+      format,
+      district: get('district'),
+      address: get('address'),
+      note: get('note'),
+      website: get('website'),
+    };
+    if (!body.book_title || !body.full_name || !body.phone || !body.district || !body.address) return setError(tx('required'));
+    setState('sending');
+    try {
+      const r = await fetch('/api/preorders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.issues?.[0]?.message || j.error || 'Error');
+      setReceipt({ ...j, book_title: j.book_title ?? body.book_title, quantity: j.quantity ?? body.quantity });
+      setState('done');
+    } catch (err) {
+      setError((err as Error).message);
+      setState('idle');
+    }
+  }
+
+  return (
+    <section id="preorder" className="card grid gap-8 overflow-hidden p-6 md:grid-cols-[1fr_1.4fr] md:p-10">
+      <div className="space-y-3">
+        <span className="text-xs font-semibold uppercase tracking-widest text-[#B8913A]">{tx('tag')}</span>
+        <h2 className="font-serif text-3xl font-bold leading-tight">{tx('title')}</h2>
+        <p className="text-sm text-stone-600 dark:text-stone-300">{tx('sub')}</p>
+      </div>
+
+      {state === 'done' ? (
+        <div className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
+          <p className="text-lg font-semibold">✅ {tx('thanks')}</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="font-medium">{tx('orderNo')}</dt><dd className="font-mono text-base font-bold">{receipt?.order_no ?? '-'}</dd>
+            <dt className="font-medium">{tx('orderDate')}</dt><dd>{new Date(receipt?.created_at ?? Date.now()).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</dd>
+            <dt className="font-medium">{tx('book')}</dt><dd>{receipt?.book_title} × {receipt?.quantity ?? 1}</dd>
+            <dt className="font-medium">{tx('delivery')}</dt><dd>{tx('within72')}</dd>
+            <dt className="font-medium">{tx('status')}</dt><dd><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{tx('unpaid')}</span></dd>
+          </dl>
+          <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{tx('payWarn')}</p>
+          <p className="text-xs">{tx('save')}</p>
+          <button onClick={() => { setReceipt(null); setState('idle'); }} className="rounded-xl border border-emerald-700 px-4 py-2 text-sm">{tx('again')}</button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+          <label className="space-y-1 sm:col-span-2">
+            <span className="text-sm font-medium">{tx('book')} *</span>
+            <select value={bookSel} onChange={(e) => setBookSel(e.target.value)} className={input}>
+              {books.map((b) => <option key={b.id} value={b.id}>{b.title}{b.price_minor ? ` (৳${(b.price_minor / 100).toLocaleString()})` : ''}</option>)}
+              <option value="other">{tx('otherBook')}</option>
+            </select>
+          </label>
+          {bookSel === 'other' && (
+            <label className="space-y-1 sm:col-span-2">
+              <span className="text-sm font-medium">{tx('bookTitle')} *</span>
+              <input name="book_title" required maxLength={300} className={input} />
+            </label>
+          )}
+          <label className="space-y-1">
+            <span className="text-sm font-medium">{tx('name')} *</span>
+            <input name="full_name" required maxLength={120} autoComplete="name" className={input} />
+          </label>
+          <label className="space-y-1">
+            <span className="text-sm font-medium">{tx('phone')} *</span>
+            <input name="phone" type="tel" required placeholder="01XXXXXXXXX" autoComplete="tel" className={input} />
+          </label>
+          <label className="space-y-1">
+            <span className="text-sm font-medium">{tx('email')}</span>
+            <input name="email" type="email" autoComplete="email" className={input} />
+          </label>
+          <label className="space-y-1">
+            <span className="text-sm font-medium">{tx('qty')}</span>
+            <input name="quantity" type="number" min={1} max={100} defaultValue={1} className={input} />
+          </label>
+          <div className="space-y-1 sm:col-span-2">
+            <span className="text-sm font-medium">{tx('format')}</span>
+            <div className="flex gap-2">
+              {(['print', 'ebook', 'both'] as const).map((v) => (
+                <button type="button" key={v} onClick={() => setFormat(v)}
+                  className={`flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition ${format === v ? 'border-brand bg-brand text-white' : 'border-stone-300 hover:border-brand dark:border-stone-700'}`}>
+                  {tx(v)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <>
+              <label className="space-y-1">
+                <span className="text-sm font-medium">{tx('district')} *</span>
+                <input name="district" required maxLength={80} className={input} />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-sm font-medium">{tx('address')} *</span>
+                <textarea name="address" required rows={2} maxLength={500} autoComplete="street-address" className={input} />
+              </label>
+            </>
+          <label className="space-y-1 sm:col-span-2">
+            <span className="text-sm font-medium">{tx('note')}</span>
+            <textarea name="note" rows={2} maxLength={1000} className={input} />
+          </label>
+          {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
+          <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 sm:col-span-2">{tx('payWarn')} {tx('delivery')}: {tx('within72')}.</p>
+          <button type="submit" disabled={state === 'sending'} className="rounded-xl bg-[#B8913A] px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-[#c9a227] disabled:opacity-60 sm:col-span-2">
+            {state === 'sending' ? tx('sending') : tx('submit')}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
