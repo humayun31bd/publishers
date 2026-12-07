@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Video call | Customer Support</title>
+  <style>
+    :root { --bg: #0f172a; --panel: #1e293b; --line: #334155; --text: #f1f5f9; --muted: #94a3b8; --brand: #2563eb; --danger: #dc2626; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 10px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+    header h1 { font-size: 15px; font-weight: 600; }
+    .pill { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: var(--panel); color: var(--muted); }
+    .pill.live { background: #14532d; color: #bbf7d0; }
+    .pill.rec { background: #7f1d1d; color: #fecaca; }
+    .pill.rec::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #ef4444; }
+    #status { margin-left: auto; color: var(--muted); font-size: 13px; }
+    main { flex: 1; display: flex; min-height: 0; }
+    #grid { flex: 1; display: grid; gap: 8px; padding: 8px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); grid-auto-rows: minmax(180px, 1fr); overflow-y: auto; }
+    .tile { position: relative; background: #020617; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid transparent; }
+    .tile.speaking { border-color: #22c55e; }
+    #grid.paged { grid-template-columns: repeat(var(--cols, 3), 1fr); grid-auto-rows: 1fr; overflow: hidden; }
+    #grid.paged .tile { min-height: 0; }
+    .tile.offpage { display: none; }
+    #pager { display: inline-flex; align-items: center; gap: 6px; }
+    #pageInfo { font-size: 13px; color: var(--muted); min-width: 70px; text-align: center; }
+    .tile video { width: 100%; height: 100%; object-fit: cover; }
+    .tile.screen video { object-fit: contain; }
+    .tile .label { position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.6); padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .tile .avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--muted); }
+    aside { width: 300px; border-left: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+    aside li { list-style: none; font-size: 13px; padding: 4px 0; display: flex; justify-content: space-between; }
+    input { font: inherit; width: 100%; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text); margin-bottom: 6px; }
+    button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 9px 14px; }
+    button.primary { background: var(--brand); border-color: var(--brand); font-weight: 600; }
+    button.danger { background: var(--danger); border-color: var(--danger); font-weight: 600; }
+    button.off { background: #7f1d1d; border-color: #7f1d1d; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    footer { padding: 10px; display: flex; justify-content: center; gap: 8px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+    .note { font-size: 12px; color: var(--muted); line-height: 1.4; word-break: break-all; }
+    .center { margin: auto; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 14px; padding: 24px; }
+    .center p { color: var(--muted); line-height: 1.5; }
+    .hidden { display: none !important; }
+    .pill.warn { background: #78350f; color: #fde68a; }
+    aside li .ctl { display: flex; gap: 4px; }
+    aside li .ctl button { padding: 2px 6px; font-size: 11px; border-radius: 5px; }
+    aside li.hand { background: #1e3a8a33; }
+    textarea { font: inherit; width: 100%; min-height: 70px; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text); margin-bottom: 6px; }
+    .row2 { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    @media (max-width: 760px) { aside { display: none; } aside.show { display: flex; position: fixed; inset: 50px 0 60px auto; background: var(--bg); z-index: 5; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Video call</h1>
+    <span class="pill" id="roomPill"></span>
+    <span class="pill" id="countPill"></span>
+    <span class="pill" id="timerPill" title="Calls end automatically at the time limit"></span>
+    <span class="pill rec hidden" id="recPill" title="This call is recorded and transcribed for quality">REC</span>
+    <span id="status" role="status">Preparing...</span>
+  </header>
+
+  <section class="center" id="lobby">
+    <h2 id="lobbyTitle">Join the video call</h2>
+    <p id="lobbyText">Your browser will ask for camera and microphone access. You can turn either off at any time.</p>
+    <p class="note">Tip: use headphones for the clearest sound. Two people in the same room, or two call windows on one computer, will hear an echo.</p>
+    <input id="displayName" placeholder="Your name" maxlength="60" autocomplete="name" />
+    <label id="consentBox" class="note hidden" style="display:flex;gap:8px;align-items:flex-start;max-width:420px;text-align:left">
+      <input type="checkbox" id="recConsent" style="margin-top:3px" />
+      <span>I agree that this call may be recorded and transcribed for quality and training. If you do not agree, you can still join and the call will not be recorded.</span>
+    </label>
+    <button class="primary" id="joinBtn">Join call</button>
+    <p class="note" id="lobbyError" role="alert"></p>
+  </section>
+
+  <main id="stage" class="hidden">
+    <div id="grid" aria-live="polite"></div>
+    <aside id="side">
+      <section>
+        <h3>In this call</h3>
+        <input id="peopleFilter" class="hidden" placeholder="Search people" maxlength="60" />
+        <ul id="people"></ul>
+        <p class="note" id="peopleMore"></p>
+      </section>
+      <section id="agentTools" class="hidden">
+        <h3>Add people</h3>
+        <input id="inviteName" placeholder="Name of the person to invite" maxlength="60" />
+        <div class="row2">
+          <button id="inviteGuestBtn">Guest link</button>
+          <button id="inviteSpeakerBtn">Speaker link</button>
+          <button id="inviteAgentBtn">Colleague link</button>
+        </div>
+        <p class="note" id="inviteOut"></p>
+        <h3 style="margin-top:10px">Shared link (many people)</h3>
+        <div class="row2"><input id="sharedUses" type="number" min="2" max="1000" value="100" style="width:90px" />
+          <button id="sharedBtn">Create shared link</button></div>
+        <p class="note" id="sharedOut"></p>
+        <h3 style="margin-top:10px">Personal links for a list</h3>
+        <textarea id="bulkNames" placeholder="One name per line (or paste a CSV column)"></textarea>
+        <button id="bulkBtn">Create links and download CSV</button>
+        <p class="note" id="bulkOut"></p>
+        <h3 style="margin-top:10px">Meeting control</h3>
+        <div class="row2"><button id="lockBtn">Lock meeting</button><button id="muteAllBtn">Mute everyone</button></div>
+        <div id="dialBox" class="hidden" style="margin-top:10px">
+          <h3>Call a phone into this room</h3>
+          <input id="dialPhone" placeholder="01XXXXXXXXX or +country number" maxlength="20" />
+          <button id="dialBtn">Ring phone</button>
+          <p class="note" id="dialOut"></p>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer id="controls" class="hidden">
+    <button id="micBtn">Mute</button>
+    <button id="camBtn">Stop video</button>
+    <button id="screenBtn">Share screen</button>
+    <button class="hidden" id="handBtn">Raise hand</button>
+    <span id="pager" class="hidden"><button id="prevPage" title="Previous page">&lsaquo;</button><span id="pageInfo"></span><button id="nextPage" title="Next page">&rsaquo;</button></span>
+    <button id="peopleBtn">People</button>
+    <button class="hidden" id="recBtn">Stop recording</button>
+    <button class="danger" id="leaveBtn">Leave</button>
+    <button class="danger hidden" id="endBtn">End for everyone</button>
+  </footer>
+
+  <!-- LiveKit browser SDK, pinned major version -->
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js" crossorigin="anonymous"></script>
+<script>
+(function () {
+  'use strict';
+  const API = window.location.origin;
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  // Keep codes out of history, logs and screenshots of the address bar.
+  history.replaceState(null, '', window.location.pathname);
+
+  const invite = params.get('invite');
+  const sessionId = params.get('session');
+  const roomId = params.get('room');
+  const mode = params.get('mode');                 // request | join | agent
+  const agentName = window.sessionStorage.getItem('cs_agent_name') || '';
+  const adminKey = window.sessionStorage.getItem('cs_admin_key') || '';
+  const isAgent = mode === 'agent';
+
+  let room = null;
+  let join = null;
+  let consentAllowed = null;  // customers and guests: their answer to the recording question
+  let recorder = null;   // agent-side call recording, see startRecording()
+  const hands = new Set();  // identities with a raised hand
+  let myHand = false;
+  let locked = false;
+  const isConference = () => join && join.kind === 'conference';
+  const canPublish = () => room && room.localParticipant.permissions ? room.localParticipant.permissions.canPublish !== false : join.role !== 'attendee';
+
+  function status(text) { $('status').textContent = text; }
+
+  async function post(path, body, admin) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (admin && adminKey) headers['X-Admin-Key'] = adminKey;
+    const res = await fetch(API + path, { method: 'POST', headers, credentials: 'same-origin', body: JSON.stringify(body) });
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) throw new Error(res.status === 401 ? 'Sign in to the agent console first, then open the call from there.'
+      : (data && data.detail) || `HTTP ${res.status}`);
+    return data;
+  }
+
+  async function getJoin(name) {
+    if (invite) return post('/api/v1/video/invite/redeem', { invite, name: name || undefined });
+    if (isAgent) {
+      // Agents are authorised by their session cookie (or the shared key in this tab).
+      return post(`/api/v1/admin/video/rooms/${encodeURIComponent(roomId)}/token`, { agent: agentName }, true);
+    }
+    if (mode === 'request' && sessionId) return post('/api/v1/video/request', { session_id: sessionId, name });
+    if (mode === 'join' && sessionId && roomId) return post('/api/v1/video/join', { session_id: sessionId, room_id: roomId, name });
+    throw new Error('This link is incomplete. Ask the support agent for a new one.');
+  }
+
+  // ------------------------------------------------------------------ tiles
+  // Everyone gets a tile (camera or name avatar). Big conferences stop adding empty tiles at 49;
+  // anyone who turns a camera on still gets one.
+  // Conferences page the gallery instead (up to 200 cameras), so every participant gets a tile.
+  function roomForTile() { return true; }
+
+  // ------------------------------------------------------------------ paged gallery (conferences)
+  // Only the cameras on the current page are subscribed. With 200 people on camera every viewer
+  // receives at most one page of small streams, which keeps server upload inside a 4 core / 500 Mbps VPS.
+  let page = 0;
+  // 1 host + 5 speakers on screen; page through the rest.
+  const MAX_TALKERS = 5;
+  const pageSize = () => 6;
+  const micOn = (p) => { for (const pub of p.trackPublications.values()) { if (pub.kind === 'audio' && pub.source === LivekitClient.Track.Source.Microphone && !pub.isMuted) return true; } return false; };
+  const roleOf = (p) => { try { return JSON.parse(p.metadata || '{}').role || ''; } catch (e) { return ''; } };
+  const talkers = () => [room.localParticipant, ...room.remoteParticipants.values()].filter((p) => roleOf(p) !== 'agent' && micOn(p)).length;
+  function orderedPeople() {
+    if (!room) return [];
+    const list = [room.localParticipant, ...room.remoteParticipants.values()];
+    // Hosts first, then the (max 5) people with an open mic, then you, then join order.
+    const rank = (p) => (roleOf(p) === 'agent' ? 0 : micOn(p) ? 1 : p === room.localParticipant ? 2 : 3);
+    return list.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p);
+  }
+  let layoutTimer = null;
+  function layout() { if (layoutTimer) return; layoutTimer = setTimeout(() => { layoutTimer = null; layoutNow(); }, 150); }
+  function layoutNow() {
+    if (!room || !isConference()) return;
+    const people = orderedPeople();
+    const size = pageSize();
+    const pages = Math.max(1, Math.ceil(people.length / size));
+    if (page >= pages) page = pages - 1;
+    const onPage = new Set(people.slice(page * size, page * size + size).map((p) => p.identity));
+    let visible = 0;
+    document.querySelectorAll('#grid .tile').forEach((t) => {
+      const screen = t.classList.contains('screen');
+      const ident = t.id.replace(/^tile-/, '').replace(/-(camera|screen)$/, '');
+      const show = screen || onPage.has(ident);
+      t.classList.toggle('offpage', !show);
+      if (show) visible++;
+    });
+    const grid = $('grid');
+    grid.classList.add('paged');
+    grid.style.setProperty('--cols', String(Math.max(1, Math.ceil(Math.sqrt(visible)))));
+    $('pager').classList.toggle('hidden', pages < 2);
+    $('pageInfo').textContent = `${page + 1} / ${pages}`;
+    $('prevPage').disabled = page === 0;
+    $('nextPage').disabled = page >= pages - 1;
+    for (const p of room.remoteParticipants.values()) {
+      p.trackPublications.forEach((pub) => {
+        const want = pub.kind === 'audio' || pub.source === LivekitClient.Track.Source.ScreenShare || onPage.has(p.identity);
+        if (pub.isSubscribed !== want) { try { pub.setSubscribed(want); } catch (e) { /* track gone */ } }
+      });
+    }
+  }
+
+  function tileId(identity, source) { return `tile-${identity}-${source}`; }
+
+  function ensureTile(participant, source) {
+    const id = tileId(participant.identity, source);
+    let tile = document.getElementById(id);
+    if (!tile) {
+      tile = document.createElement('div');
+      tile.className = 'tile' + (source === 'screen' ? ' screen' : '');
+      tile.id = id;
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = (participant.name || participant.identity || '?').slice(0, 1).toUpperCase();
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = (participant.name || participant.identity) + (source === 'screen' ? ' (screen)' : '') +
+        (participant === room.localParticipant ? ' (you)' : '');
+      tile.append(avatar, label);
+      $('grid').appendChild(tile);
+    }
+    return tile;
+  }
+
+  function attach(track, participant) {
+    const source = track.source === LivekitClient.Track.Source.ScreenShare ? 'screen' : 'camera';
+    if (track.kind === 'audio') {
+      if (recorder) recorder.addAudio(track);
+      // Never play our own microphone, and never play the same remote track twice
+      // (duplicate elements after a reconnect sound exactly like an echo).
+      if (participant === room.localParticipant) return;
+      const key = `audio-${participant.identity}-${track.sid || track.source}`;
+      document.querySelectorAll(`audio[data-key="${CSS.escape(key)}"]`).forEach((a) => a.remove());
+      const audio = track.attach();
+      audio.dataset.key = key;
+      document.body.appendChild(audio);
+      return;
+    }
+    const tile = ensureTile(participant, source);
+    tile.querySelectorAll('video').forEach((v) => v.remove());
+    const avatar = tile.querySelector('.avatar');
+    if (avatar) avatar.classList.add('hidden');
+    const el = track.attach();
+    el.muted = true;
+    el.playsInline = true;
+    tile.insertBefore(el, tile.firstChild);
+  }
+
+  function detach(track, participant) {
+    track.detach().forEach((el) => el.remove());
+    if (track.kind !== 'video') return;
+    const source = track.source === LivekitClient.Track.Source.ScreenShare ? 'screen' : 'camera';
+    const tile = document.getElementById(tileId(participant.identity, source));
+    if (!tile) return;
+    if (source === 'screen') tile.remove();
+    else { const avatar = tile.querySelector('.avatar'); if (avatar) avatar.classList.remove('hidden'); }
+  }
+
+  function removeParticipant(participant) {
+    document.querySelectorAll(`[id^="tile-${CSS.escape(participant.identity)}-"]`).forEach((t) => t.remove());
+  }
+
+  // Large rooms: re-render at most twice a second and show at most 200 rows (hands first).
+  let renderTimer = null;
+  function renderPeople() {
+    if (renderTimer) return;
+    renderTimer = setTimeout(() => { renderTimer = null; renderPeopleNow(); }, isConference() ? 500 : 0);
+  }
+
+  async function control(identity, action) {
+    try { await post(`/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/participants/${encodeURIComponent(identity)}`, { agent: agentName, action }, true); }
+    catch (error) { status(error.message); }
+    if (action === 'promote' || action === 'demote') hands.delete(identity);
+    renderPeople();
+  }
+
+  function renderPeopleNow() {
+    const list = $('people');
+    list.replaceChildren();
+    const everyone = [room.localParticipant, ...room.remoteParticipants.values()];
+    const filter = $('peopleFilter').value.trim().toLowerCase();
+    let shown = everyone.filter((p) => !filter || (p.name || p.identity).toLowerCase().includes(filter));
+    shown.sort((a, b) => (hands.has(b.identity) - hands.has(a.identity)));
+    const total = shown.length;
+    shown = shown.slice(0, 200);
+    const host = join.role === 'agent';
+    for (const p of shown) {
+      const li = document.createElement('li');
+      if (hands.has(p.identity)) li.classList.add('hand');
+      const name = document.createElement('span');
+      name.textContent = (hands.has(p.identity) ? '\u270B ' : '') + (p.name || p.identity) + (p === room.localParticipant ? ' (you)' : '');
+      const role = document.createElement('span');
+      let meta = {};
+      try { meta = JSON.parse(p.metadata || '{}'); } catch (e) { meta = {}; }
+      role.className = 'pill';
+      role.textContent = p.identity.startsWith('phone-') ? 'phone' : (meta.role || '');
+      li.append(name, role);
+      if (host && p !== room.localParticipant) {
+        const ctl = document.createElement('span');
+        ctl.className = 'ctl';
+        const speaking = p.permissions ? p.permissions.canPublish !== false : meta.role !== 'attendee';
+        const add = (label, action) => { const b = document.createElement('button'); b.textContent = label; b.title = action;
+          b.addEventListener('click', () => { if (action !== 'remove' || confirm(`Remove ${p.name || p.identity}?`)) control(p.identity, action); }); ctl.appendChild(b); };
+        if (isConference()) add(speaking ? 'Audience' : 'Speak', speaking ? 'demote' : 'promote');
+        if (speaking) add('Mute', 'mute');
+        add('Remove', 'remove');
+        li.appendChild(ctl);
+      }
+      list.appendChild(li);
+    }
+    $('peopleMore').textContent = total > shown.length ? `Showing ${shown.length} of ${total}. Search to find someone.` : '';
+    $('peopleFilter').classList.toggle('hidden', everyone.length < 15);
+    $('countPill').textContent = `${everyone.length} / ${join.max_participants} people` + (hands.size ? ` | ${hands.size} \u270B` : '');
+    if (everyone.length > 1) status('Connected');
+    else status(isAgent ? 'Waiting for others to join...' : 'Waiting for an agent to join...');
+  }
+
+  // ------------------------------------------------------------------ connect
+  async function connect() {
+    $('joinBtn').disabled = true;
+    $('lobbyError').textContent = '';
+    if (!window.LivekitClient) { $('lobbyError').textContent = 'The video library did not load. Check your connection and reload.'; $('joinBtn').disabled = false; return; }
+    const name = $('displayName').value.trim();
+    if (!isAgent && !$('consentBox').classList.contains('hidden')) consentAllowed = $('recConsent').checked;
+    try {
+      status('Requesting access...');
+      join = await getJoin(name);
+    } catch (error) {
+      $('lobbyError').textContent = error.message;
+      $('joinBtn').disabled = false;
+      status('Not connected');
+      return;
+    }
+    const { Room, RoomEvent } = LivekitClient;
+    const conf = join.kind === 'conference';
+    const P = LivekitClient.VideoPresets;
+    room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      // Conferences: small 320x180 15 fps cameras (~150 kbps) with a 90p layer for tiny tiles.
+      ...(conf ? {
+        videoCaptureDefaults: { resolution: P.h180.resolution },
+        publishDefaults: { simulcast: true, videoSimulcastLayers: [P.h90], videoEncoding: { maxBitrate: 150000, maxFramerate: 15 }, dtx: true },
+      } : {}),
+      // Browser echo cancellation, noise suppression and auto gain on every microphone.
+      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    room
+      .on(RoomEvent.TrackSubscribed, (track, pub, participant) => { attach(track, participant); layout(); })
+      .on(RoomEvent.TrackPublished, () => layout())
+      .on(RoomEvent.TrackMuted, () => layout())
+      .on(RoomEvent.TrackUnmuted, () => layout())
+      .on(RoomEvent.LocalTrackPublished, () => layout())
+      .on(RoomEvent.TrackUnpublished, () => layout())
+      .on(RoomEvent.TrackUnsubscribed, (track, pub, participant) => detach(track, participant))
+      .on(RoomEvent.LocalTrackPublished, (pub) => attach(pub.track, room.localParticipant))
+      .on(RoomEvent.LocalTrackUnpublished, (pub) => detach(pub.track, room.localParticipant))
+      // Conferences only get tiles for people who publish, so 1000 attendees do not mean 1000 tiles.
+      .on(RoomEvent.ParticipantConnected, (p) => { if (roomForTile()) ensureTile(p, 'camera'); renderPeople(); layout(); if (recorder && recorder.active) announceRecording(true); if (myHand) sendHand(); })
+      .on(RoomEvent.ParticipantPermissionsChanged, (prev, p) => {
+        if (p === room.localParticipant) applyPublishPermission(true);
+        renderPeople();
+      })
+      .on(RoomEvent.ParticipantMetadataChanged, () => renderPeople())
+      .on(RoomEvent.DataReceived, (payload, participant) => {
+        let msg = null;
+        try { msg = JSON.parse(new TextDecoder().decode(payload)); } catch (e) { return; }
+        if (msg.type === 'hand' && participant) {
+          if (msg.up) hands.add(participant.identity); else hands.delete(participant.identity);
+          renderPeople();
+        }
+        if (msg.type === 'recording') {
+          $('recPill').classList.toggle('hidden', !msg.on);
+          if (msg.on && !isAgent) sendConsent();  // a recorder (re)announced, tell it our answer
+        }
+        if (msg.type === 'consent' && msg.allow === false && recorder && recorder.active) {
+          const who = (participant && (participant.name || participant.identity)) || 'A participant';
+          discardRecording(`${who} did not agree to recording`);
+        }
+      })
+      .on(RoomEvent.ParticipantDisconnected, (p) => { hands.delete(p.identity); removeParticipant(p); renderPeople(); layout(); })
+      .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        document.querySelectorAll('.tile').forEach((t) => t.classList.remove('speaking'));
+        speakers.forEach((s) => { const t = document.getElementById(tileId(s.identity, 'camera')); if (t) t.classList.add('speaking'); });
+      })
+      .on(RoomEvent.Disconnected, () => { stopRecording(); status('Call ended'); showEnded(); });
+    try {
+      status('Connecting...');
+      // Conferences subscribe by hand (see layoutNow) so nobody downloads 199 cameras.
+      await room.connect(join.livekit_url, join.token, { autoSubscribe: !conf });
+    } catch (error) {
+      $('lobbyError').textContent = 'Could not reach the video server. ' + (error.message || '');
+      $('joinBtn').disabled = false;
+      status('Not connected');
+      return;
+    }
+    $('lobby').classList.add('hidden');
+    $('stage').classList.remove('hidden');
+    $('controls').classList.remove('hidden');
+    $('roomPill').textContent = join.title ? `${join.title} (${join.room_id})` : join.room_id;
+    $('roomPill').classList.add('live');
+    if (join.title) document.title = `${join.title} | Video conference`;
+    startTimer();
+    ensureTile(room.localParticipant, 'camera');
+    for (const p of room.remoteParticipants.values()) {
+      if (roomForTile()) ensureTile(p, 'camera');
+      p.trackPublications.forEach((pub) => { if (pub.track) attach(pub.track, p); });
+    }
+    renderPeople();
+    layoutNow();
+    if (join.role === 'agent') {
+      $('agentTools').classList.remove('hidden');
+      if (isAgent) $('endBtn').classList.remove('hidden');
+      fetch(API + '/api/v1/video/config').then((r) => r.json()).then((c) => {
+        if (c.phone_dial_out && isAgent) $('dialBox').classList.remove('hidden');
+        if (c.recording) startRecording();  // console agents and hosts who joined by host link
+      });
+    }
+    applyPublishPermission(false);
+    if (canPublish()) {
+      // Big conferences: guests join muted (200 open mics would be noise), hosts join unmuted.
+      if (isConference() && join.role !== 'agent') { $('micBtn').classList.add('off'); $('micBtn').textContent = 'Unmute'; }
+      else { try { await room.localParticipant.setMicrophoneEnabled(true); } catch (e) { $('micBtn').classList.add('off'); $('micBtn').textContent = 'Mic blocked'; } }
+      // Big conferences: speakers start with camera on, but audience-promoted people choose themselves.
+      try { await room.localParticipant.setCameraEnabled(true); } catch (e) { $('camBtn').classList.add('off'); $('camBtn').textContent = 'Camera blocked'; }
+    }
+    if (!isAgent) sendConsent();
+  }
+
+  // Attendees watch and listen. When a host promotes them the buttons appear; demoted, tracks stop.
+  async function applyPublishPermission(changed) {
+    const allowed = canPublish();
+    ['micBtn', 'camBtn'].forEach((id) => $(id).classList.toggle('hidden', !allowed));
+    $('screenBtn').classList.toggle('hidden', !(allowed && join.role === 'agent'));  // hosts only
+    $('handBtn').classList.toggle('hidden', allowed || join.role === 'agent');
+    if (!changed) { if (!allowed) status('You are in the audience. Raise your hand to speak.'); return; }
+    if (allowed) {
+      myHand = false; sendHand();
+      ensureTile(room.localParticipant, 'camera');
+      status('The host invited you to speak');
+      try { await room.localParticipant.setMicrophoneEnabled(true); $('micBtn').textContent = 'Mute'; $('micBtn').classList.remove('off'); } catch (e) { /* user can click */ }
+      $('camBtn').textContent = 'Start video'; $('camBtn').classList.add('off');
+    } else {
+      status('You were moved back to the audience');
+      removeParticipant(room.localParticipant);
+    }
+  }
+
+  function sendHand() {
+    if (!room) return;
+    $('handBtn').textContent = myHand ? 'Lower hand' : 'Raise hand';
+    try { room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'hand', up: myHand })), { reliable: true }); } catch (e) { /* best effort */ }
+  }
+
+  // Countdown to the call's time limit (VIDEO_MAX_CALL_MINUTES, default 3 hours).
+  function startTimer() {
+    if (!join.ends_at) return;
+    const ends = Date.parse(join.ends_at);
+    const tick = () => {
+      const left = Math.max(0, Math.round((ends - Date.now()) / 1000));
+      const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+      $('timerPill').textContent = `ends in ${h ? h + 'h ' : ''}${String(m).padStart(2, '0')}m${left < 600 ? ' ' + String(s).padStart(2, '0') + 's' : ''}`;
+      $('timerPill').classList.toggle('warn', left < 600);
+      if (left === 600) status('10 minutes left in this call');
+      if (left === 0 && room) { status('Time limit reached'); leave(); }
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  function sendConsent() {
+    if (consentAllowed === null || !room) return;
+    try { room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'consent', allow: consentAllowed })), { reliable: true }); } catch (e) { /* best effort */ }
+  }
+
+  function showEnded() {
+    $('stage').classList.add('hidden');
+    $('controls').classList.add('hidden');
+    $('lobby').classList.remove('hidden');
+    $('lobbyTitle').textContent = 'The call has ended';
+    $('lobbyText').textContent = 'You can close this window. Your chat with support stays open.';
+    $('displayName').classList.add('hidden');
+    $('joinBtn').classList.add('hidden');
+    document.querySelectorAll('audio').forEach((a) => a.remove());
+  }
+
+  $('prevPage').addEventListener('click', () => { if (page > 0) { page--; layoutNow(); } });
+  $('nextPage').addEventListener('click', () => { page++; layoutNow(); });
+  window.addEventListener('resize', () => layout());
+
+  // ------------------------------------------------------------------ controls
+  async function toggle(kind, btn, onLabel, offLabel) {
+    const lp = room.localParticipant;
+    const enabled = kind === 'mic' ? lp.isMicrophoneEnabled : kind === 'cam' ? lp.isCameraEnabled : lp.isScreenShareEnabled;
+    if (kind === 'mic' && !enabled && isConference() && join.role !== 'agent' && talkers() >= MAX_TALKERS) {
+      status(`${MAX_TALKERS} people are already speaking. Raise your hand or wait until someone mutes.`); return;
+    }
+    try {
+      if (kind === 'mic') await lp.setMicrophoneEnabled(!enabled);
+      else if (kind === 'cam') await lp.setCameraEnabled(!enabled);
+      else await lp.setScreenShareEnabled(!enabled);
+    } catch (error) { status(error.message || 'Permission denied'); return; }
+    const nowOn = !enabled;
+    btn.textContent = nowOn ? onLabel : offLabel;
+    btn.classList.toggle('off', kind === 'screen' ? false : !nowOn);
+  }
+
+  const fullLink = (l) => (l.startsWith('/') ? API + l : l);
+
+  async function createInvite(role, maxUses) {
+    const shared = maxUses > 1;
+    const out = shared ? $('sharedOut') : $('inviteOut');
+    const name = shared ? 'Guest' : ($('inviteName').value.trim() || (role === 'agent' ? 'Colleague' : role === 'speaker' ? 'Speaker' : 'Guest'));
+    try {
+      const res = await post(`/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/invite`, { agent: agentName, name, role, max_uses: maxUses || 1 }, true);
+      const link = fullLink(res.link);
+      const hours = Math.round(res.expires_minutes / 6) / 10;
+      out.textContent = shared
+        ? `Shared link for up to ${res.max_uses} people (${res.role}), valid ${hours} h: ${link}`
+        : `Single-use link for ${name} (${res.role}), valid ${res.expires_minutes} min: ${link}`;
+      try { await navigator.clipboard.writeText(link); out.textContent += ' (copied)'; } catch (e) { /* manual copy */ }
+    } catch (error) { out.textContent = error.message; }
+  }
+
+  async function bulkInvite() {
+    const names = $('bulkNames').value.split(/[\r\n]+/).map((n) => n.split(',')[0].trim()).filter(Boolean);
+    if (!names.length) { $('bulkOut').textContent = 'Add one name per line.'; return; }
+    try {
+      const res = await post(`/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/invites/bulk`, { agent: agentName, names, role: 'attendee' }, true);
+      const csv = 'name,link\n' + res.invites.map((i) => `"${i.name.replace(/"/g, '""')}",${fullLink(i.link)}`).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `${join.room_id}-invites.csv`;
+      a.click();
+      $('bulkOut').textContent = `${res.invites.length} personal links created (${res.role}). CSV downloaded.`;
+    } catch (error) { $('bulkOut').textContent = error.message; }
+  }
+
+  async function toggleLock() {
+    try {
+      const res = await post(`/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/lock`, { agent: agentName, locked: !locked }, true);
+      locked = res.locked;
+      $('lockBtn').textContent = locked ? 'Unlock meeting' : 'Lock meeting';
+      status(locked ? 'Meeting locked: no new joins' : 'Meeting unlocked');
+    } catch (error) { status(error.message); }
+  }
+
+  async function muteAll() {
+    if (!confirm('Mute every microphone except yours?')) return;
+    for (const p of room.remoteParticipants.values()) {
+      if (p.isMicrophoneEnabled) await control(p.identity, 'mute');
+    }
+  }
+
+  async function dial() {
+    try {
+      const res = await post(`/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/dial`, { agent: agentName, phone: $('dialPhone').value.trim() }, true);
+      $('dialOut').textContent = `Ringing ${res.dialing}...`;
+    } catch (error) { $('dialOut').textContent = error.message; }
+  }
+
+  // ------------------------------------------------------------------ recording
+  // The agent's window records the whole call: every tile drawn onto a canvas plus all voices mixed.
+  // A second audio-only stream is what the server transcribes. Both are uploaded in 5 second chunks
+  // while the call runs, so closing the window loses at most a few seconds.
+  function pickMime(list) { return list.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || ''; }
+
+  function announceRecording(on) {
+    $('recPill').classList.toggle('hidden', !on);
+    try { room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'recording', on })), { reliable: true }); } catch (e) { /* best effort */ }
+  }
+
+  function startRecording() {
+    if (recorder || !window.MediaRecorder || !room) return;
+    const base = `${API}/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/recording`;
+    const headers = { 'X-Agent-Name': agentName, 'X-Video-Token': join.token };
+    if (adminKey) headers['X-Admin-Key'] = adminKey;
+
+    // Audio: mix every voice (mine and remote) into one stream.
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const mix = ctx.createMediaStreamDestination();
+    const mixed = new Set();
+    function addAudio(track) {
+      const mst = track && track.mediaStreamTrack;
+      if (!mst || mixed.has(mst.id)) return;
+      mixed.add(mst.id);
+      ctx.createMediaStreamSource(new MediaStream([mst])).connect(mix);
+    }
+
+    // Video: draw the visible tiles in a grid, 15 frames a second.
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280; canvas.height = 720;
+    const g = canvas.getContext('2d');
+    const draw = () => {
+      g.fillStyle = '#0b1220'; g.fillRect(0, 0, canvas.width, canvas.height);
+      const tiles = [...document.querySelectorAll('#grid .tile')];
+      const n = Math.max(1, tiles.length);
+      const cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+      const w = canvas.width / cols, h = canvas.height / rows;
+      tiles.forEach((tile, i) => {
+        const x = (i % cols) * w, y = Math.floor(i / cols) * h;
+        const v = tile.querySelector('video');
+        if (v && v.videoWidth) {
+          const s = Math.min(w / v.videoWidth, h / v.videoHeight);
+          const dw = v.videoWidth * s, dh = v.videoHeight * s;
+          g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        } else {
+          g.fillStyle = '#1e293b'; g.fillRect(x + 4, y + 4, w - 8, h - 8);
+        }
+        const label = (tile.querySelector('.label') || {}).textContent || '';
+        g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + 8, y + h - 34, Math.min(w - 16, 14 + label.length * 9), 26);
+        g.fillStyle = '#fff'; g.font = '16px sans-serif'; g.fillText(label, x + 15, y + h - 15);
+      });
+    };
+    const timer = setInterval(draw, 1000 / 15);
+    const videoTrack = canvas.captureStream(15).getVideoTracks()[0];
+    const audioTrack = mix.stream.getAudioTracks()[0];
+
+    function makeUploader(kind, stream, mimes) {
+      const mimeType = pickMime(mimes);
+      const mr = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      let seq = 0, chain = Promise.resolve(), failed = false;
+      mr.ondataavailable = (e) => {
+        if (!e.data || !e.data.size || failed) return;
+        const n = seq++;
+        chain = chain.then(async () => {
+          for (let attempt = 0; attempt < 4; attempt++) {
+            try {
+              const res = await fetch(`${base}/chunk?kind=${kind}&seq=${n}`, {
+                method: 'POST', credentials: 'same-origin', body: e.data,
+                headers: { ...headers, 'Content-Type': mr.mimeType || `${kind}/webm` } });
+              if (res.ok) return;
+              if (res.status === 409 || res.status === 403 || res.status === 413) {
+                failed = true;
+                const d = await res.json().catch(() => ({}));
+                status('Recording stopped: ' + (d.detail || res.status));
+                stopRecording(true);
+                return;
+              }
+            } catch (err) { /* network, retry */ }
+            await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+          }
+        });
+      };
+      const stopped = new Promise((resolve) => { mr.onstop = () => resolve(); });
+      mr.start(5000);
+      return { mr, done: () => stopped.then(() => chain) };
+    }
+
+    const startedAt = Date.now();
+    let up;
+    try {
+      up = [
+        makeUploader('video', new MediaStream([videoTrack, audioTrack]), ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']),
+        makeUploader('audio', new MediaStream([audioTrack]), ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']),
+      ];
+    } catch (e) { clearInterval(timer); ctx.close(); status('This browser cannot record calls'); return; }
+
+    recorder = {
+      active: true,
+      addAudio,
+      async stop(skipFinish) {
+        if (!this.active) return this.finished;
+        this.active = false;
+        clearInterval(timer);
+        up.forEach((u) => { if (u.mr.state !== 'inactive') u.mr.stop(); });
+        if (!skipFinish) announceRecording(false);
+        $('recBtn').classList.add('hidden');
+        this.finished = (async () => {
+          await Promise.all(up.map((u) => u.done()));
+          videoTrack.stop(); ctx.close();
+          if (skipFinish) return;
+          const duration = Math.round((Date.now() - startedAt) / 1000);
+          await fetch(`${base}/finish?duration=${duration}`, { method: 'POST', credentials: 'same-origin', headers }).catch(() => {});
+        })();
+        return this.finished;
+      },
+    };
+    // Voices already in the call.
+    room.localParticipant.audioTrackPublications.forEach((p) => addAudio(p.track));
+    room.remoteParticipants.forEach((p) => p.audioTrackPublications.forEach((pub) => addAudio(pub.track)));
+    room.on(LivekitClient.RoomEvent.LocalTrackPublished, (pub) => { if (pub.kind === 'audio' && recorder) recorder.addAudio(pub.track); });
+    announceRecording(true);
+    $('recBtn').classList.remove('hidden');
+  }
+
+  function stopRecording(skipFinish) {
+    return recorder ? recorder.stop(skipFinish) : Promise.resolve();
+  }
+
+  // A participant said no: stop, and delete what was already uploaded.
+  async function discardRecording(reason) {
+    if (!recorder) return;
+    await recorder.stop(true);
+    announceRecording(false);
+    const headers = { 'X-Agent-Name': agentName, 'X-Video-Token': join.token };
+    if (adminKey) headers['X-Admin-Key'] = adminKey;
+    await fetch(`${API}/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/recording?reason=${encodeURIComponent(reason)}`,
+      { method: 'DELETE', credentials: 'same-origin', headers }).catch(() => {});
+    status(`Recording deleted: ${reason}`);
+  }
+
+  async function leave() {
+    if (recorder && recorder.active) status('Saving recording...');
+    await stopRecording();
+    if (room) room.disconnect();
+  }
+
+  async function endForEveryone() {
+    if (!confirm('End the call for everyone?')) return;
+    if (recorder && recorder.active) status('Saving recording...');
+    await stopRecording();
+    try { await post(`/api/v1/admin/video/rooms/${encodeURIComponent(join.room_id)}/end`, { agent: agentName }, true); } catch (e) { /* still leave */ }
+    if (room) room.disconnect();
+  }
+
+  $('joinBtn').addEventListener('click', connect);
+  $('displayName').addEventListener('keydown', (e) => { if (e.key === 'Enter') connect(); });
+  $('micBtn').addEventListener('click', () => toggle('mic', $('micBtn'), 'Mute', 'Unmute'));
+  $('camBtn').addEventListener('click', () => toggle('cam', $('camBtn'), 'Stop video', 'Start video'));
+  $('screenBtn').addEventListener('click', () => toggle('screen', $('screenBtn'), 'Stop sharing', 'Share screen'));
+  $('peopleBtn').addEventListener('click', () => $('side').classList.toggle('show'));
+  $('leaveBtn').addEventListener('click', leave);
+  $('recBtn').addEventListener('click', () => { if (confirm('Stop recording this call? It cannot be restarted.')) stopRecording(); });
+  $('endBtn').addEventListener('click', endForEveryone);
+  $('inviteGuestBtn').addEventListener('click', () => createInvite('guest'));
+  $('inviteSpeakerBtn').addEventListener('click', () => createInvite('speaker'));
+  $('inviteAgentBtn').addEventListener('click', () => createInvite('agent'));
+  $('sharedBtn').addEventListener('click', () => createInvite('guest', Math.max(2, Math.min(1000, parseInt($('sharedUses').value, 10) || 100))));
+  $('bulkBtn').addEventListener('click', bulkInvite);
+  $('lockBtn').addEventListener('click', toggleLock);
+  $('muteAllBtn').addEventListener('click', muteAll);
+  $('handBtn').addEventListener('click', () => { myHand = !myHand; sendHand(); });
+  $('peopleFilter').addEventListener('input', renderPeople);
+  $('dialBtn').addEventListener('click', dial);
+  window.addEventListener('beforeunload', () => { if (room) room.disconnect(); });
+
+  if (isAgent) { $('displayName').value = agentName; $('displayName').disabled = true; $('lobbyTitle').textContent = 'Join as ' + (agentName || 'agent'); }
+  if (mode === 'join') $('lobbyTitle').textContent = 'A support agent is inviting you to a video call';
+  if (mode === 'request') $('lobbyTitle').textContent = 'Start a video call with support';
+  if (invite) $('lobbyTitle').textContent = 'You have been invited to a support video call';
+  if (!isAgent) {
+    fetch(API + '/api/v1/video/config').then((r) => r.json()).then((c) => { if (c.recording) $('consentBox').classList.remove('hidden'); }).catch(() => {});
+  }
+  status('Ready');
+})();
+</script>
+</body>
+</html>
