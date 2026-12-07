@@ -23,6 +23,12 @@
     #grid.paged { grid-template-columns: repeat(var(--cols, 3), 1fr); grid-auto-rows: 1fr; overflow: hidden; }
     #grid.paged .tile { min-height: 0; }
     .tile.offpage { display: none; }
+    /* Spotlight: host screen share (or host camera) fills the stage, the 5 speakers sit in a strip below. */
+    #grid.paged.spot { grid-template-columns: repeat(var(--strip, 5), 1fr); grid-template-rows: 1fr 130px; }
+    #grid.paged.spot .tile.big { grid-column: 1 / -1; grid-row: 1; }
+    #grid.paged.spot .tile.big video { object-fit: contain; }
+    .tile:fullscreen video { object-fit: contain; }
+    @media (max-width: 760px) { #grid.paged.spot { grid-template-rows: 1fr 90px; } }
     #pager { display: inline-flex; align-items: center; gap: 6px; }
     #pageInfo { font-size: 13px; color: var(--muted); min-width: 70px; text-align: center; }
     .tile video { width: 100%; height: 100%; object-fit: cover; }
@@ -206,10 +212,13 @@
   function layoutNow() {
     if (!room || !isConference()) return;
     const people = orderedPeople();
-    const size = pageSize();
-    const pages = Math.max(1, Math.ceil(people.length / size));
+    // Hosts stay on screen on every page; the other people are paged 5 at a time.
+    const hostsAll = people.filter((p) => roleOf(p) === 'agent');
+    const others = people.filter((p) => roleOf(p) !== 'agent');
+    const size = Math.max(1, pageSize() - Math.min(hostsAll.length, 1));
+    const pages = Math.max(1, Math.ceil(others.length / size));
     if (page >= pages) page = pages - 1;
-    const onPage = new Set(people.slice(page * size, page * size + size).map((p) => p.identity));
+    const onPage = new Set([...hostsAll, ...others.slice(page * size, page * size + size)].map((p) => p.identity));
     let visible = 0;
     document.querySelectorAll('#grid .tile').forEach((t) => {
       const screen = t.classList.contains('screen');
@@ -220,6 +229,17 @@
     });
     const grid = $('grid');
     grid.classList.add('paged');
+    // Spotlight: a shared screen first, otherwise the host's camera.
+    const tiles = [...document.querySelectorAll('#grid .tile')].filter((t) => !t.classList.contains('offpage'));
+    tiles.forEach((t) => t.classList.remove('big'));
+    const hostIds = new Set(people.filter((p) => roleOf(p) === 'agent').map((p) => p.identity));
+    const big = tiles.find((t) => t.classList.contains('screen'))
+      || tiles.find((t) => hostIds.has(t.id.replace(/^tile-/, '').replace(/-(camera|screen)$/, '')));
+    if (big && visible > 1) {
+      big.classList.add('big');
+      grid.classList.add('spot');
+      grid.style.setProperty('--strip', String(Math.max(1, visible - 1)));
+    } else grid.classList.remove('spot');
     grid.style.setProperty('--cols', String(Math.max(1, Math.ceil(Math.sqrt(visible)))));
     $('pager').classList.toggle('hidden', pages < 2);
     $('pageInfo').textContent = `${page + 1} / ${pages}`;
@@ -250,6 +270,12 @@
       label.textContent = (participant.name || participant.identity) + (source === 'screen' ? ' (screen)' : '') +
         (participant === room.localParticipant ? ' (you)' : '');
       tile.append(avatar, label);
+      // Double-click (or double-tap) any tile for full screen; again to exit.
+      tile.addEventListener('dblclick', () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (tile.requestFullscreen) tile.requestFullscreen().catch(() => {});
+      });
+      tile.title = 'Double-click for full screen';
       $('grid').appendChild(tile);
     }
     return tile;
@@ -285,7 +311,7 @@
     const source = track.source === LivekitClient.Track.Source.ScreenShare ? 'screen' : 'camera';
     const tile = document.getElementById(tileId(participant.identity, source));
     if (!tile) return;
-    if (source === 'screen') tile.remove();
+    if (source === 'screen') { tile.remove(); layout(); }
     else { const avatar = tile.querySelector('.avatar'); if (avatar) avatar.classList.remove('hidden'); }
   }
 
@@ -380,10 +406,17 @@
     room = new Room({
       adaptiveStream: true,
       dynacast: true,
-      // Conferences: small 320x180 15 fps cameras (~150 kbps) with a 90p layer for tiny tiles.
-      ...(conf ? {
+      // Conferences: guests send small 320x180 15 fps cameras (~150 kbps) with a 90p layer for tiny tiles.
+      // Hosts are shown big, so they send 540p with 180p/90p layers for small screens and weak links.
+      ...(conf && join.role !== 'agent' ? {
         videoCaptureDefaults: { resolution: P.h180.resolution },
         publishDefaults: { simulcast: true, videoSimulcastLayers: [P.h90], videoEncoding: { maxBitrate: 150000, maxFramerate: 15 }, dtx: true },
+      } : {}),
+      ...(conf && join.role === 'agent' ? {
+        videoCaptureDefaults: { resolution: P.h540.resolution },
+        publishDefaults: { simulcast: true, videoSimulcastLayers: [P.h90, P.h180], dtx: true,
+          // Screen share goes to all 200 people: sharp 1080p text, 5 fps, ~800 kbps each.
+          screenShareEncoding: { maxBitrate: 800000, maxFramerate: 5 } },
       } : {}),
       // Browser echo cancellation, noise suppression and auto gain on every microphone.
       audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -396,8 +429,8 @@
       .on(RoomEvent.LocalTrackPublished, () => layout())
       .on(RoomEvent.TrackUnpublished, () => layout())
       .on(RoomEvent.TrackUnsubscribed, (track, pub, participant) => detach(track, participant))
-      .on(RoomEvent.LocalTrackPublished, (pub) => attach(pub.track, room.localParticipant))
-      .on(RoomEvent.LocalTrackUnpublished, (pub) => detach(pub.track, room.localParticipant))
+      .on(RoomEvent.LocalTrackPublished, (pub) => { attach(pub.track, room.localParticipant); layout(); })
+      .on(RoomEvent.LocalTrackUnpublished, (pub) => { detach(pub.track, room.localParticipant); layout(); })
       // Conferences only get tiles for people who publish, so 1000 attendees do not mean 1000 tiles.
       .on(RoomEvent.ParticipantConnected, (p) => { if (roomForTile()) ensureTile(p, 'camera'); renderPeople(); layout(); if (recorder && recorder.active) announceRecording(true); if (myHand) sendHand(); })
       .on(RoomEvent.ParticipantPermissionsChanged, (prev, p) => {
