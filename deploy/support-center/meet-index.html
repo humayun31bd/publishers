@@ -460,7 +460,10 @@
         }
         if (msg.type === 'consent' && msg.allow === false && recorder && recorder.active) {
           const who = (participant && (participant.name || participant.identity)) || 'A participant';
-          discardRecording(`${who} did not agree to recording`);
+          // Support calls: one "no" deletes the recording. Conferences (up to 200 people) keep recording;
+          // that guest is told to keep camera off and stay muted instead.
+          if (isConference()) status(`${who} did not agree to recording (recording continues; they were asked to keep camera and mic off).`);
+          else discardRecording(`${who} did not agree to recording`);
         }
       })
       .on(RoomEvent.ParticipantDisconnected, (p) => { hands.delete(p.identity); removeParticipant(p); renderPeople(); layout(); })
@@ -559,6 +562,10 @@
 
   function sendConsent() {
     if (consentAllowed === null || !room) return;
+    if (consentAllowed === false && isConference()) {
+      status('This conference is being recorded. You did not agree, so keep your camera off and stay muted to stay out of it.');
+      room.localParticipant.setCameraEnabled(false).then(() => { $('camBtn').textContent = 'Start video'; $('camBtn').classList.add('off'); }).catch(() => {});
+    }
     try { room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'consent', allow: consentAllowed })), { reliable: true }); } catch (e) { /* best effort */ }
   }
 
