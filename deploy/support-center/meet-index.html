@@ -412,7 +412,7 @@
           if (msg.up) hands.add(participant.identity); else hands.delete(participant.identity);
           renderPeople();
         }
-        if (msg.type === 'mic' && participant && roleOf(participant) === 'agent' && join.role !== 'agent') {
+        if (msg.type === 'mic' && participant && roleOf(participant) === 'agent' && join.role !== 'agent' && (isConference() || !msg.on)) {
           // Only hosts can open a guest's mic in a conference.
           room.localParticipant.setMicrophoneEnabled(!!msg.on).then(() => {
             $('micBtn').textContent = msg.on ? 'Mute' : 'Unmute'; $('micBtn').classList.toggle('off', !msg.on);
@@ -603,12 +603,9 @@
 
   async function muteAll() {
     if (!confirm('Mute every microphone except yours?')) return;
-    // One broadcast tells every guest browser to mute (keeps their mic ready for the next Unmute),
-    // then the server force-mutes any mic still open, in parallel.
-    if (isConference()) {
-      try { await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'mic', on: false })), { reliable: true }); } catch (e) { /* server mute below */ }
-    }
-    const open = [...room.remoteParticipants.values()].filter((p) => micOn(p));
+    // One broadcast tells every guest browser to mute itself, then the server force-mutes any mic still open.
+    try { await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'mic', on: false })), { reliable: true }); } catch (e) { /* server mute below */ }
+    const open = [...room.remoteParticipants.values()].filter((p) => micOn(p) && roleOf(p) !== 'agent');
     await Promise.all(open.map((p) => control(p.identity, 'mute')));
     status(open.length ? `Muted ${open.length} microphone(s).` : 'Everyone is already muted.');
   }

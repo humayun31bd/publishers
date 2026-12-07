@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Agent Console | Customer Support</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --panel: #ffffff; --line: #e2e8f0; --text: #0f172a; --muted: #64748b;
+      --brand: #2563eb; --urgent: #dc2626; --high: #ea580c; --normal: #64748b; --ok: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+    button { font: inherit; cursor: pointer; border-radius: 7px; border: 1px solid var(--line); background: #fff; padding: 7px 12px; }
+    button.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+    button.danger { color: var(--urgent); border-color: #fecaca; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    input, textarea, select { font: inherit; border: 1px solid #cbd5e1; border-radius: 7px; padding: 8px 10px; background: #fff; }
+    .hidden { display: none !important; }
+
+    /* Sign-in */
+    .login { max-width: 360px; margin: 12vh auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+    .login h1 { font-size: 20px; }
+    .login p { color: var(--muted); font-size: 13px; }
+    .error { color: var(--urgent); font-size: 13px; min-height: 16px; }
+
+    /* Layout */
+    header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 18px; display: flex; align-items: center; gap: 16px; }
+    header h1 { font-size: 16px; }
+    .stats { display: flex; gap: 18px; margin-left: auto; color: var(--muted); font-size: 12px; }
+    .stats b { color: var(--text); font-size: 14px; display: block; }
+    .app { display: grid; grid-template-columns: 340px 1fr 320px; height: calc(100vh - 57px); }
+    .col { overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); }
+    .col:last-child { border-right: none; }
+
+    /* Queue */
+    .queue-tools { padding: 10px; display: flex; gap: 6px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+    .queue-tools select { flex: 1; }
+    .ticket { padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+    .ticket:hover { background: #f8fafc; }
+    .ticket.active { background: #eff6ff; box-shadow: inset 3px 0 0 var(--brand); }
+    .ticket .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .ticket .id { font-weight: 600; font-size: 13px; }
+    .ticket .issue { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #f1f5f9; color: var(--muted); white-space: nowrap; }
+    .pill.urgent { background: #fee2e2; color: var(--urgent); font-weight: 700; }
+    .pill.high { background: #ffedd5; color: var(--high); font-weight: 600; }
+    .pill.claimed { background: #dbeafe; color: var(--brand); }
+    .pill.resolved { background: #dcfce7; color: var(--ok); }
+    .empty { padding: 30px; text-align: center; color: var(--muted); }
+
+    /* Conversation */
+    .convo { display: flex; flex-direction: column; background: var(--bg); }
+    .convo-head { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+    .convo-head h2 { font-size: 15px; }
+    .convo-head .actions { margin-left: auto; display: flex; gap: 6px; }
+    .thread { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 75%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+    .msg .meta { font-size: 11px; opacity: .7; margin-bottom: 3px; }
+    .msg.user { align-self: flex-start; background: #fff; border: 1px solid var(--line); }
+    .msg.assistant { align-self: flex-end; background: #e0e7ff; color: #1e1b4b; }
+    .msg.agent { align-self: flex-end; background: var(--brand); color: #fff; }
+    .msg.system { align-self: center; background: transparent; color: var(--muted); font-size: 12px; font-style: italic; max-width: 90%; text-align: center; }
+    .composer { background: var(--panel); border-top: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .composer textarea { width: 100%; resize: vertical; min-height: 60px; }
+    .composer .row { display: flex; gap: 6px; align-items: center; }
+    .composer .hint { color: var(--muted); font-size: 12px; margin-right: auto; }
+
+    /* Context panel */
+    .ctx { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .ctx h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+    .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 8px; font-size: 13px; }
+    .kv dt { color: var(--muted); }
+    .summary { white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+    .next { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px; font-size: 13px; }
+    .case { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+    .case .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .case .issue { color: var(--muted); font-size: 12px; }
+    .case button { align-self: flex-start; padding: 4px 10px; font-size: 12px; }
+
+    /* Insights (phase 7) */
+    #insights { border: 1px solid var(--line); border-radius: 12px; padding: 18px; width: min(1100px, 96vw); max-height: 92vh; }
+    .ins-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .ins-head h2 { font-size: 16px; margin-right: auto; }
+    .ins-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+    .ins-tabs button[aria-selected="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .card b { display: block; font-size: 20px; }
+    .card span { color: var(--muted); font-size: 12px; }
+    .alert { border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; font-size: 13px; }
+    .alert.critical { background: #fee2e2; color: #991b1b; }
+    .alert.warning { background: #fef3c7; color: #92400e; }
+    .alert.ok { background: #dcfce7; color: #166534; }
+    .bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; border-bottom: 1px solid var(--line); margin: 6px 0 2px; }
+    .bars div { flex: 1; background: var(--brand); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+    .bars div i { position: absolute; bottom: 0; left: 0; right: 0; background: var(--urgent); border-radius: 0; }
+    .bar-labels { display: flex; gap: 4px; font-size: 10px; color: var(--muted); }
+    .bar-labels span { flex: 1; text-align: center; }
+    table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.grid th, table.grid td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    table.grid th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .qa { white-space: pre-wrap; max-width: 380px; }
+    .qa .q { font-weight: 600; }
+    .qa .a { color: var(--muted); margin-top: 3px; }
+    .review button { padding: 3px 8px; font-size: 12px; margin: 0 2px 2px 0; }
+    #insightsBadge { background: var(--urgent); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; margin-left: 4px; }
+
+    /* Teach AI (knowledge base admin) */
+    #teach { border: 1px solid var(--line); border-radius: 12px; padding: 18px; width: min(1150px, 97vw); max-height: 94vh; }
+    .kb-layout { display: grid; grid-template-columns: 360px 1fr; gap: 14px; min-height: 60vh; }
+    .kb-list { border: 1px solid var(--line); border-radius: 10px; overflow-y: auto; max-height: 68vh; }
+    .kb-item { padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+    .kb-item:hover { background: #f8fafc; }
+    .kb-item.active { background: #eff6ff; box-shadow: inset 3px 0 0 var(--brand); }
+    .kb-item.off { opacity: .55; }
+    .kb-item .q { font-weight: 600; font-size: 13px; }
+    .kb-item .meta { color: var(--muted); font-size: 11px; }
+    .kb-form { display: flex; flex-direction: column; gap: 8px; }
+    .kb-form label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+    .kb-form textarea { min-height: 70px; resize: vertical; }
+    .kb-form .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .kb-help { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #075985; }
+    .ok-msg { color: var(--ok); font-size: 13px; min-height: 16px; }
+    .match { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <section class="login" id="login">
+    <h1>Agent Console</h1>
+    <p>Sign in with your agent account.</p>
+    <input id="username" placeholder="Username" maxlength="60" autocomplete="username" />
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
+    <button class="primary" id="signIn">Sign in</button>
+    <details>
+      <summary style="font-size:12px;color:var(--muted);cursor:pointer">Use the shared admin key instead (setup only)</summary>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <input id="agentName" placeholder="Your name (shown to customers)" maxlength="60" autocomplete="name" />
+        <input id="adminKey" type="password" placeholder="Admin key (ADMIN_API_KEY)" autocomplete="off" />
+        <button id="keySignIn">Sign in with key</button>
+      </div>
+    </details>
+    <div class="error" id="loginError" role="alert"></div>
+  </section>
+
+  <div id="console" class="hidden">
+    <header>
+      <h1>Agent Console</h1>
+      <span class="pill" id="whoami"></span>
+      <select id="presence" aria-label="Your status" title="Online agents receive routed chats">
+        <option value="online">Online</option>
+        <option value="away">Away</option>
+      </select>
+      <div class="stats" id="stats"></div>
+      <button id="teamBtn" class="hidden">Team</button>
+      <button id="insightsBtn" class="hidden">Insights<span id="insightsBadge" class="hidden"></span></button>
+      <button id="teachBtn" class="hidden" title="Teach the AI assistant: knowledge and instructions">Teach AI</button>
+      <button id="conferenceBtn">New conference</button>
+      <button id="signOut">Sign out</button>
+    </header>
+    <div class="app">
+      <aside class="col">
+        <div class="queue-tools">
+          <select id="filter" aria-label="Filter tickets">
+            <option value="mine">Routed to me and mine</option>
+            <option value="active">Open and in progress</option>
+            <option value="open">Waiting for an agent</option>
+            <option value="claimed">In progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="all">All</option>
+            <option value="cases">Callbacks and pickups due</option>
+            <option value="video">Video calls (live)</option>
+            <option value="recordings">Recorded calls and transcripts</option>
+          </select>
+        </div>
+        <div id="queue"></div>
+      </aside>
+
+      <main class="col convo">
+        <div class="empty" id="noSelection">Select a ticket from the queue.</div>
+        <div id="convo" class="hidden" style="display:flex;flex-direction:column;height:100%">
+          <div class="convo-head">
+            <h2 id="convoTitle"></h2>
+            <span class="pill" id="convoStatus"></span>
+            <div class="actions">
+              <button class="primary" id="claimBtn">Take over chat</button>
+              <button id="videoBtn">Video call</button>
+              <select id="reassignTo" class="hidden" aria-label="Reassign chat"></select>
+              <button class="danger" id="resolveBtn">Resolve</button>
+            </div>
+          </div>
+          <div class="thread" id="thread" aria-live="polite"></div>
+          <div class="composer" id="composer">
+            <textarea id="replyText" placeholder="Type a reply to the customer..." maxlength="2000"></textarea>
+            <div class="row">
+              <span class="hint" id="composerHint"></span>
+              <button id="suggestBtn">AI suggestion</button>
+              <button class="primary" id="sendBtn">Send</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="col ctx" id="ctx">
+        <div class="empty">Ticket details appear here.</div>
+      </aside>
+    </div>
+  </div>
+
+  <dialog id="team" style="border:1px solid var(--line);border-radius:12px;padding:18px;width:min(760px,95vw)">
+    <h2 style="font-size:16px;margin-bottom:10px">Team</h2>
+    <table id="teamTable" style="width:100%;font-size:13px;border-collapse:collapse"></table>
+    <form id="newAgent" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px">
+      <input name="username" placeholder="username" required minlength="3" />
+      <input name="display_name" placeholder="Name shown to customers" required />
+      <input name="password" type="password" placeholder="Initial password (10+)" required minlength="10" />
+      <select name="role"><option>agent</option><option>supervisor</option><option>admin</option></select>
+      <input name="departments" placeholder="departments, e.g. returns,customer_care" />
+      <input name="languages" placeholder="languages, e.g. bn-BD,banglish" />
+      <input name="max_concurrent" type="number" min="1" max="20" value="3" title="Max chats at once" />
+      <button class="primary" type="submit">Add agent</button>
+      <span class="error" id="teamError"></span>
+    </form>
+    <div style="text-align:right;margin-top:12px"><button id="teamClose">Close</button></div>
+  </dialog>
+
+  <dialog id="recording" style="border:1px solid var(--line);border-radius:12px;padding:18px;width:min(980px,96vw)">
+    <h2 style="font-size:16px;margin-bottom:6px" id="recTitle">Recorded call</h2>
+    <div id="recMeta" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+    <video id="recVideo" controls preload="metadata" style="width:100%;max-height:46vh;background:#000;border-radius:8px"></video>
+    <div id="recSummary" class="summary" style="margin:10px 0"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <section><h3 style="font-size:13px;margin-bottom:4px">Transcript (English)</h3>
+        <pre id="recEnglish" style="white-space:pre-wrap;font:13px/1.5 inherit;max-height:32vh;overflow:auto;margin:0"></pre></section>
+      <section><h3 style="font-size:13px;margin-bottom:4px">As spoken</h3>
+        <pre id="recOriginal" style="white-space:pre-wrap;font:13px/1.5 inherit;max-height:32vh;overflow:auto;margin:0"></pre></section>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button id="recRetry">Transcribe again</button>
+      <button id="recDownloadTxt">Download transcript</button>
+      <button id="recDownload">Download video</button>
+      <button id="recClose">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="insights">
+    <div class="ins-head">
+      <h2>Insights</h2>
+      <select id="insDays" aria-label="Period">
+        <option value="1">Today</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
+      <button id="insRefresh">Refresh</button>
+      <button id="insClose">Close</button>
+    </div>
+    <div class="ins-tabs" role="tablist">
+      <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-tab="quality" aria-selected="false">AI quality review</button>
+      <button role="tab" data-tab="agents" aria-selected="false">Agents</button>
+    </div>
+    <section id="tab-overview">
+      <div id="insAlerts"></div>
+      <div class="cards" id="insCards"></div>
+      <h3 style="font-size:13px">Conversations per day <span style="color:var(--muted);font-weight:400">(red: unanswered by AI)</span></h3>
+      <div class="bars" id="insBars"></div>
+      <div class="bar-labels" id="insBarLabels"></div>
+      <h3 style="font-size:13px;margin-top:14px">System</h3>
+      <div class="cards" id="insSystem"></div>
+    </section>
+    <section id="tab-quality" class="hidden">
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <select id="qKind" aria-label="Show">
+          <option value="all">Everything to review</option>
+          <option value="thumbs_down">Thumbs down</option>
+          <option value="no_answer">AI had no answer</option>
+          <option value="handoff">Handed to a human</option>
+          <option value="llm_failed">Gemini failed</option>
+        </select>
+        <label style="font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="qReviewed" /> include reviewed</label>
+      </div>
+      <table class="grid" id="qTable"></table>
+      <h3 style="font-size:13px;margin-top:14px">Knowledge gaps <span style="color:var(--muted);font-weight:400">(questions the AI could not answer, most asked first)</span></h3>
+      <table class="grid" id="gapTable"></table>
+    </section>
+    <section id="tab-agents" class="hidden">
+      <table class="grid" id="agentTable"></table>
+    </section>
+  </dialog>
+
+  <dialog id="teach">
+    <div class="ins-head">
+      <h2>Teach AI</h2>
+      <span class="pill" id="kbCount"></span>
+      <button id="teachClose">Close</button>
+    </div>
+    <div class="ins-tabs" role="tablist" id="teachTabs">
+      <button role="tab" data-tab="knowledge" aria-selected="true">Knowledge</button>
+      <button role="tab" data-tab="instructions" aria-selected="false">Instructions</button>
+      <button role="tab" data-tab="try" aria-selected="false">Test a question</button>
+    </div>
+
+    <section id="teach-knowledge">
+      <div class="kb-layout">
+        <div>
+          <div class="row" style="display:flex;gap:6px;margin-bottom:8px">
+            <input id="kbSearch" placeholder="Search articles" style="flex:1" />
+            <button class="primary" id="kbNew">+ New</button>
+          </div>
+          <div class="kb-list" id="kbList"></div>
+        </div>
+        <form class="kb-form" id="kbForm" autocomplete="off">
+          <div class="kb-help">Write what the assistant should say. It is used from the <b>next customer message</b>, in English, Bangla and Banglish. Keywords are words customers type (any language). Never put phone numbers, emails or passwords here.</div>
+          <div class="row">
+            <label style="flex:1">Category<select name="category" id="kbCategory"></select></label>
+            <label style="flex-direction:row;align-items:center;gap:6px;margin-top:16px"><input type="checkbox" name="active" checked /> Active (AI uses it)</label>
+          </div>
+          <label>Customer question<input name="question" required minlength="5" maxlength="300" placeholder="e.g. Do you deliver on Friday?" /></label>
+          <label>Keywords (comma separated)<input name="keywords" maxlength="1500" placeholder="friday delivery, shukrobar delivery, শুক্রবার ডেলিভারি" /></label>
+          <label>Answer in English<textarea name="answer" required minlength="5" maxlength="2000"></textarea></label>
+          <label>Answer in Bangla (বাংলা)<textarea name="answer_bn" required minlength="2" maxlength="2000" lang="bn"></textarea></label>
+          <label>Answer in Banglish<textarea name="answer_banglish" required minlength="2" maxlength="2000"></textarea></label>
+          <div class="row">
+            <button type="button" id="kbDraft" title="Write the answer in one language, AI fills the rest for you to check">AI: fill other languages</button>
+            <button type="submit" class="primary" id="kbSave">Save and teach</button>
+            <button type="button" class="danger hidden" id="kbDelete">Delete</button>
+            <button type="button" class="hidden" id="kbHistoryBtn">History</button>
+          </div>
+          <div class="error" id="kbError" role="alert"></div>
+          <div class="ok-msg" id="kbOk" role="status"></div>
+          <div id="kbMeta" style="font-size:12px;color:var(--muted)"></div>
+          <div id="kbHistory" style="font-size:12px"></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="teach-instructions" class="hidden">
+      <label for="aiWelcome" style="font-weight:600;display:block;margin-bottom:4px">First message (shown when a customer opens the chat)</label>
+      <textarea id="aiWelcome" maxlength="400" style="width:100%;min-height:60px" placeholder="Assalamu Alaikum! How can I help you today?"></textarea>
+      <div class="row" style="display:flex;gap:8px;align-items:center;margin:6px 0 16px">
+        <span id="aiWelcomeMeta" style="font-size:12px;color:var(--muted);margin-right:auto"></span>
+        <button class="primary" id="aiWelcomeSave">Save first message</button>
+      </div>
+      <div class="error" id="aiWelcomeError" role="alert"></div>
+      <div id="aiWelcomeOk" style="color:#15803d;font-size:13px"></div>
+      <label for="aiInstructions" style="font-weight:600;display:block;margin-bottom:4px">Instructions</label>
+      <div class="kb-help" style="margin-bottom:8px">General guidance for every AI answer, for example tone, how to greet, or store facts that always apply. The built-in safety rules (no invented facts, identity check for orders, no refunds or actions by the AI) always come first and cannot be changed here.</div>
+      <textarea id="aiInstructions" maxlength="2000" style="width:100%;min-height:200px" placeholder="e.g. Greet customers politely. Mention that delivery inside Dhaka is free above 2000 taka."></textarea>
+      <div class="row" style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <span id="aiInstrMeta" style="font-size:12px;color:var(--muted);margin-right:auto"></span>
+        <button class="primary" id="aiInstrSave">Save instructions</button>
+      </div>
+      <div class="error" id="aiInstrError" role="alert"></div>
+      <div class="ok-msg" id="aiInstrOk" role="status"></div>
+    </section>
+
+    <section id="teach-try" class="hidden">
+      <div class="kb-help" style="margin-bottom:8px">Type a question the way a customer would. You see which articles match and the answer the AI is grounded on. Nothing is sent to customers.</div>
+      <div style="display:flex;gap:6px"><input id="tryQ" style="flex:1" maxlength="500" placeholder="e.g. shukrobar delivery hobe?" /><button class="primary" id="tryBtn">Test</button></div>
+      <div id="tryOut" style="margin-top:10px"></div>
+    </section>
+  </dialog>
+
+<script>
+(function () {
+  'use strict';
+  const API = window.location.origin;
+  const POLL_MS = 3000;
+  const store = window.sessionStorage;
+  // Signed-in agents use the httpOnly session cookie, so nothing secret is kept in JS. The shared key
+  // (setup only) is kept in sessionStorage for this tab like before.
+  let agent = store.getItem('cs_agent_name') || '';
+  let key = store.getItem('cs_admin_key') || '';
+  let me = null;
+  let selectedId = null;
+  let selected = null;
+  let pollTimer = null;
+  let alertTimer = null;
+  let renderedMessageIds = new Set();
+
+  const $ = (id) => document.getElementById(id);
+  const text = (el, value) => { el.textContent = value == null ? '' : String(value); return el; };
+  const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value != null) n.textContent = value; return n; };
+
+  async function api(path, options = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (key) headers['X-Admin-Key'] = key;
+    const response = await fetch(API + path, { credentials: 'same-origin', ...options, headers });
+    let body = null;
+    try { body = await response.json(); } catch (error) { body = null; }
+    if (!response.ok) {
+      const detail = body && body.detail ? (typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail)) : `HTTP ${response.status}`;
+      const err = new Error(detail);
+      err.status = response.status;
+      throw err;
+    }
+    return body;
+  }
+
+  function formatWait(seconds) {
+    if (seconds == null) return '';
+    if (seconds < 60) return `${seconds}s`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  }
+
+  function priorityPill(priority) {
+    return el('span', `pill ${priority}`, priority === 'normal' ? 'normal' : priority.toUpperCase());
+  }
+
+  function statusPill(status, assigned) {
+    const label = status === 'open' ? 'waiting' : status === 'claimed' ? `with ${assigned || 'agent'}` : status;
+    return el('span', `pill ${status}`, label);
+  }
+
+  // ------------------------------------------------------------------ sign in
+  async function signIn() {
+    const username = $('username').value.trim();
+    const password = $('password').value;
+    if (!username || !password) { text($('loginError'), 'Enter your username and password.'); return; }
+    key = '';
+    try {
+      await api('/api/v1/agent/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+    } catch (error) {
+      text($('loginError'), error.message);
+      return;
+    }
+    $('password').value = '';
+    await startSession();
+  }
+
+  async function keySignIn() {
+    agent = $('agentName').value.trim();
+    key = $('adminKey').value;
+    if (!agent || !key) { text($('loginError'), 'Enter your name and the admin key.'); return; }
+    try {
+      await api('/api/v1/admin/stats');
+    } catch (error) {
+      key = '';
+      text($('loginError'), error.status === 401 ? 'Invalid admin key.' : error.message);
+      return;
+    }
+    store.setItem('cs_agent_name', agent);
+    store.setItem('cs_admin_key', key);
+    await startSession();
+  }
+
+  async function startSession() {
+    try {
+      me = await api(key ? '/api/v1/agent/me' : '/api/v1/agent/me?probe=1');
+    } catch (error) {
+      return false;
+    }
+    if (!me) return false;
+    // Shared-key callers keep the name they typed (sent as "agent" in request bodies).
+    agent = me.via_key ? (agent || me.display_name) : me.display_name;
+    // Shared with the /meet window opened from this tab.
+    store.setItem('cs_agent_name', agent);
+    showConsole();
+    return true;
+  }
+
+  async function signOut() {
+    try { if (!key) await api('/api/v1/agent/logout', { method: 'POST' }); } catch (error) { /* already gone */ }
+    store.removeItem('cs_admin_key');
+    key = '';
+    me = null;
+    clearInterval(pollTimer);
+    clearInterval(alertTimer);
+    $('console').classList.add('hidden');
+    $('login').classList.remove('hidden');
+  }
+
+  function showConsole() {
+    $('login').classList.add('hidden');
+    $('console').classList.remove('hidden');
+    text($('whoami'), `${agent}  (${me.role}${me.via_key ? ', shared key' : ''})`);
+    $('presence').classList.toggle('hidden', !!me.via_key);
+    $('presence').value = me.presence === 'away' ? 'away' : 'online';
+    const supervisor = me.role === 'supervisor' || me.role === 'admin';
+    $('teamBtn').classList.toggle('hidden', !supervisor);
+    $('insightsBtn').classList.toggle('hidden', !supervisor);
+    $('teachBtn').classList.toggle('hidden', !supervisor);
+    $('newAgent').classList.toggle('hidden', me.role !== 'admin');
+    if (me.via_key && $('filter').value === 'mine') $('filter').value = 'active';
+    refresh();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(refresh, POLL_MS);
+    clearInterval(alertTimer);
+    if (supervisor) {
+      const checkAlerts = () => api('/api/v1/admin/metrics?days=1').then(updateInsightsBadge).catch(() => {});
+      checkAlerts();
+      alertTimer = setInterval(checkAlerts, 30000);
+    }
+  }
+
+  async function setPresence() {
+    try { me = await api('/api/v1/agent/presence', { method: 'POST', body: JSON.stringify({ presence: $('presence').value }) }); }
+    catch (error) { alert(error.message); }
+  }
+
+  // -------------------------------------------------------------------- team
+  let team = [];
+  async function loadTeam() {
+    team = await api('/api/v1/admin/agents');
+    const table = $('teamTable');
+    table.replaceChildren();
+    const head = el('tr');
+    for (const h of ['Name', 'Role', 'Status', 'Chats', 'Departments', 'Languages', '']) head.appendChild(el('th', null, h));
+    table.appendChild(head);
+    for (const a of team) {
+      const row = el('tr');
+      row.appendChild(el('td', null, `${a.display_name} (${a.username})`));
+      row.appendChild(el('td', null, a.role));
+      row.appendChild(el('td', null, a.active ? a.presence : 'deactivated'));
+      row.appendChild(el('td', null, `${a.open_chats || 0} / ${a.max_concurrent}`));
+      row.appendChild(el('td', null, (a.departments || []).join(', ') || 'all'));
+      row.appendChild(el('td', null, (a.languages || []).join(', ') || 'all'));
+      const cell = el('td');
+      if (me.role === 'admin' && a.agent_id !== me.agent_id) {
+        const toggle = el('button', a.active ? 'danger' : null, a.active ? 'Deactivate' : 'Activate');
+        toggle.addEventListener('click', async () => {
+          try { await api(`/api/v1/admin/agents/${encodeURIComponent(a.agent_id)}`, { method: 'PATCH', body: JSON.stringify({ active: !a.active }) }); }
+          catch (error) { alert(error.message); }
+          loadTeam();
+        });
+        cell.appendChild(toggle);
+      }
+      row.appendChild(cell);
+      table.appendChild(row);
+    }
+  }
+
+  async function addAgent(event) {
+    event.preventDefault();
+    const f = new FormData($('newAgent'));
+    const list = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
+    try {
+      await api('/api/v1/admin/agents', { method: 'POST', body: JSON.stringify({
+        username: f.get('username'), display_name: f.get('display_name'), password: f.get('password'),
+        role: f.get('role'), departments: list(f.get('departments')), languages: list(f.get('languages')),
+        max_concurrent: Number(f.get('max_concurrent') || 3),
+      }) });
+      $('newAgent').reset();
+      text($('teamError'), '');
+      loadTeam();
+    } catch (error) { text($('teamError'), error.message); }
+  }
+
+  async function reassign() {
+    const target = $('reassignTo').value;
+    if (!target) return;
+    const label = target === '__queue__' ? 'back to the queue' : `to ${$('reassignTo').selectedOptions[0].textContent}`;
+    if (!confirm(`Move ${selectedId} ${label}?`)) { $('reassignTo').value = ''; return; }
+    try {
+      await api(`/api/v1/admin/handoffs/${encodeURIComponent(selectedId)}/reassign`, {
+        method: 'POST', body: JSON.stringify({ to_agent_id: target === '__queue__' ? null : target }) });
+    } catch (error) { alert(error.message); }
+    $('reassignTo').value = '';
+    refresh();
+  }
+
+  function renderReassign(t) {
+    const box = $('reassignTo');
+    const supervisor = me && (me.role === 'supervisor' || me.role === 'admin');
+    box.classList.toggle('hidden', !supervisor || t.status !== 'claimed');
+    if (box.classList.contains('hidden')) return;
+    const current = box.value;
+    box.replaceChildren(el('option', null, 'Reassign...'));
+    box.firstChild.value = '';
+    const q = el('option', null, 'Back to queue'); q.value = '__queue__'; box.appendChild(q);
+    for (const a of team.filter((x) => x.active && x.display_name !== t.assigned_agent)) {
+      const o = el('option', null, `${a.display_name} (${a.presence})`); o.value = a.agent_id; box.appendChild(o);
+    }
+    box.value = current;
+  }
+
+  // ---------------------------------------------------------------- insights
+  const pct = (v) => (v == null ? 'n/a' : `${Math.round(v * 100)}%`);
+  const ms = (v) => (v == null ? 'n/a' : v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${v}ms`);
+  let insightsTab = 'overview';
+
+  function card(box, value, label, title) {
+    const c = el('div', 'card');
+    c.appendChild(el('b', null, value));
+    c.appendChild(el('span', null, label));
+    if (title) c.title = title;
+    box.appendChild(c);
+  }
+
+  async function loadInsights() {
+    const days = $('insDays').value;
+    const m = await api(`/api/v1/admin/metrics?days=${days}`);
+    updateInsightsBadge(m);
+    const alerts = $('insAlerts');
+    alerts.replaceChildren();
+    if (!m.alerts.length) alerts.appendChild(el('div', 'alert ok', 'All good. No alerts right now.'));
+    for (const a of m.alerts) alerts.appendChild(el('div', `alert ${a.level}`, a.message));
+
+    const cards = $('insCards');
+    cards.replaceChildren();
+    const conv = m.daily.reduce((s, d) => s + d.conversations, 0);
+    card(cards, conv, 'Conversations');
+    card(cards, m.ai.turns, 'AI answers given');
+    card(cards, pct(m.ai.answer_rate), 'AI answered', 'Share of AI turns answered from the knowledge base or an action');
+    card(cards, pct(m.ai.helpful_rate), `Helpful (${m.ai.thumbs_up} up, ${m.ai.thumbs_down} down)`);
+    card(cards, m.ai.handoffs, 'Handed to humans');
+    card(cards, m.ai.to_review, 'To review');
+    card(cards, ms(m.ai.p95_latency_ms), 'AI reply time (p95)');
+    const csatGood = m.daily.reduce((s, d) => s + d.csat_good, 0);
+    const csatBad = m.daily.reduce((s, d) => s + d.csat_bad, 0);
+    card(cards, csatGood + csatBad ? pct(csatGood / (csatGood + csatBad)) : 'n/a', `Customer rating after agent (${csatGood + csatBad})`);
+    card(cards, m.daily.reduce((s, d) => s + d.video_calls, 0), 'Video calls');
+
+    const bars = $('insBars'); const labels = $('insBarLabels');
+    bars.replaceChildren(); labels.replaceChildren();
+    const max = Math.max(1, ...m.daily.map((d) => Math.max(d.conversations, d.ai_turns)));
+    for (const d of m.daily) {
+      const b = el('div');
+      b.style.height = `${(Math.max(d.conversations, 0) / max) * 100}%`;
+      b.title = `${d.date}: ${d.conversations} conversations, ${d.ai_turns} AI turns, ${d.no_answer} unanswered, ${d.handoffs} handoffs`;
+      const miss = el('i');
+      miss.style.height = d.conversations ? `${Math.min(100, (d.no_answer / Math.max(d.conversations, 1)) * 100)}%` : '0';
+      b.appendChild(miss);
+      bars.appendChild(b);
+      labels.appendChild(el('span', null, d.date.slice(5)));
+    }
+    if (!m.daily.length) bars.appendChild(el('span', null, 'No data yet'));
+
+    const sys = $('insSystem');
+    sys.replaceChildren();
+    card(sys, m.health.status.toUpperCase(), 'Health');
+    card(sys, m.health.checks.livekit.enabled ? (m.health.checks.livekit.ok ? 'up' : 'DOWN') : 'off', 'Video server');
+    card(sys, m.health.checks.disk.free_mb != null ? `${Math.round(m.health.checks.disk.free_mb / 1024)} GB` : 'n/a', 'Free disk');
+    card(sys, m.requests.requests, `Requests (last ${m.requests.window_seconds / 60} min)`);
+    card(sys, pct(m.requests.error_rate), 'Server errors');
+    card(sys, m.queue.waiting, 'Waiting now');
+    card(sys, m.queue.oldest_wait_seconds == null ? '-' : formatWait(m.queue.oldest_wait_seconds), 'Longest wait');
+    card(sys, m.queue.agents_online, 'Agents online');
+
+    const at = $('agentTable');
+    at.replaceChildren();
+    const head = el('tr');
+    for (const h of ['Agent', 'Chats', 'Resolved', 'Avg time to pick up', 'Avg handling time', 'Customer rating']) head.appendChild(el('th', null, h));
+    at.appendChild(head);
+    for (const a of m.agents) {
+      const r = el('tr');
+      for (const v of [a.agent, a.handled, a.resolved, formatWait(a.avg_claim_s) || '-', formatWait(a.avg_handle_s) || '-',
+        a.csat_rate == null ? 'n/a' : `${pct(a.csat_rate)} (${a.csat_good + a.csat_bad})`]) r.appendChild(el('td', null, v));
+      at.appendChild(r);
+    }
+    if (!m.agents.length) { const r = el('tr'); const c = el('td', null, 'No agent chats in this period.'); c.colSpan = 6; r.appendChild(c); at.appendChild(r); }
+  }
+
+  const OUTCOME_LABEL = { no_answer: 'No answer', handoff: 'Handed to human', answered: 'Answered', handled: 'Handled', error: 'Error' };
+  async function loadQuality() {
+    const q = await api(`/api/v1/admin/quality?kind=${$('qKind').value}&days=${$('insDays').value}&reviewed=${$('qReviewed').checked}`);
+    const t = $('qTable');
+    t.replaceChildren();
+    const head = el('tr');
+    for (const h of ['When', 'Question and AI answer', 'Why', 'Review']) head.appendChild(el('th', null, h));
+    t.appendChild(head);
+    for (const i of q.items) {
+      const r = el('tr');
+      r.appendChild(el('td', null, `${(i.created_at || '').replace('T', ' ').slice(5, 16)}\n${i.channel}, ${i.language || ''}`));
+      const qa = el('td', 'qa');
+      qa.appendChild(el('div', 'q', i.question || '(no text)'));
+      qa.appendChild(el('div', 'a', i.answer || ''));
+      r.appendChild(qa);
+      const why = [OUTCOME_LABEL[i.outcome] || i.outcome];
+      if (i.rating === -1) why.push('thumbs down');
+      if (i.llm_status === 'failed') why.push('Gemini failed');
+      if (i.ticket_id) why.push(i.ticket_id);
+      r.appendChild(el('td', null, why.join(', ')));
+      const cell = el('td', 'review');
+      if (i.review_status) {
+        cell.appendChild(el('span', 'pill', `${i.review_status} by ${i.reviewed_by}`));
+      } else {
+        for (const [status, label] of [['ok', 'Fine'], ['fix_kb', 'Add to KB'], ['bad_answer', 'Bad answer'], ['ignored', 'Ignore']]) {
+          const b = el('button', status === 'bad_answer' ? 'danger' : null, label);
+          b.addEventListener('click', async () => {
+            const note = status === 'fix_kb' || status === 'bad_answer' ? prompt('Note (optional): what should change?') : null;
+            try { await api(`/api/v1/admin/quality/${i.id}/review`, { method: 'POST', body: JSON.stringify({ status, note }) }); }
+            catch (error) { alert(error.message); }
+            if (status === 'fix_kb' && me && me.role === 'admin' && i.question) teachFrom(i.question);
+            loadQuality();
+          });
+          cell.appendChild(b);
+        }
+      }
+      r.appendChild(cell);
+      t.appendChild(r);
+    }
+    if (!q.items.length) { const r = el('tr'); const c = el('td', null, 'Nothing to review. Nice.'); c.colSpan = 4; r.appendChild(c); t.appendChild(r); }
+
+    const g = $('gapTable');
+    g.replaceChildren();
+    const gh = el('tr'); gh.appendChild(el('th', null, 'Times asked')); gh.appendChild(el('th', null, 'Question')); gh.appendChild(el('th', null, '')); g.appendChild(gh);
+    for (const gap of q.knowledge_gaps) {
+      const r = el('tr'); r.appendChild(el('td', null, gap.count)); r.appendChild(el('td', null, gap.question));
+      const c = el('td');
+      if (me && me.role === 'admin') {
+        const b = el('button', null, 'Write answer');
+        b.addEventListener('click', () => teachFrom(gap.question));
+        c.appendChild(b);
+      }
+      r.appendChild(c); g.appendChild(r);
+    }
+  }
+
+  function showInsightsTab(tab) {
+    insightsTab = tab;
+    for (const b of document.querySelectorAll('.ins-tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+    for (const name of ['overview', 'quality', 'agents']) $(`tab-${name}`).classList.toggle('hidden', name !== tab);
+    refreshInsights();
+  }
+
+  async function refreshInsights() {
+    try {
+      if (insightsTab === 'quality') await loadQuality(); else await loadInsights();
+    } catch (error) { alert(error.message); }
+  }
+
+  function updateInsightsBadge(m) {
+    const n = m.alerts.filter((a) => a.level === 'critical').length;
+    const badge = $('insightsBadge');
+    badge.classList.toggle('hidden', !n);
+    text(badge, n || '');
+  }
+
+  // ---------------------------------------------------------------- teach AI
+  let kbArticles = [];
+  let kbSelected = null;
+  let teachTab = 'knowledge';
+  const LANG_LABEL = { 'en-US': 'English', 'bn-BD': 'Bangla', banglish: 'Banglish' };
+
+  function kbCanEdit() { return me && me.role === 'admin'; }
+
+  async function loadKb() {
+    const data = await api('/api/v1/admin/kb');
+    kbArticles = data.articles;
+    text($('kbCount'), `${data.active} active of ${data.articles.length} articles`);
+    const sel = $('kbCategory');
+    if (!sel.options.length) for (const c of data.categories) sel.appendChild(el('option', null, c));
+    $('kbDraft').disabled = !data.llm_available || !kbCanEdit();
+    $('kbDraft').title = data.llm_available ? 'Write the answer in one language, AI fills the rest for you to check' : 'Needs GEMINI_API_KEY on the server';
+    renderKbList();
+  }
+
+  function renderKbList() {
+    const q = $('kbSearch').value.trim().toLowerCase();
+    const list = $('kbList');
+    list.replaceChildren();
+    const rows = kbArticles.filter((a) => !q || [a.question, a.answer, a.answer_bn, a.answer_banglish, a.category, ...(a.keywords || [])]
+      .join(' ').toLowerCase().includes(q));
+    for (const a of rows) {
+      const item = el('div', `kb-item${kbSelected && kbSelected.id === a.id ? ' active' : ''}${a.active ? '' : ' off'}`);
+      item.dataset.id = a.id;
+      item.appendChild(el('div', 'q', a.question));
+      item.appendChild(el('div', 'meta', `${a.category}${a.active ? '' : ' (off)'}  v${a.version}  ${a.updated_by || ''}`));
+      item.addEventListener('click', () => editKb(a));
+      list.appendChild(item);
+    }
+    if (!rows.length) list.appendChild(el('div', 'empty', q ? 'No article matches.' : 'No articles yet.'));
+  }
+
+  function fillKbForm(a) {
+    const f = $('kbForm');
+    f.question.value = a.question || '';
+    f.keywords.value = (a.keywords || []).join(', ');
+    f.answer.value = a.answer || '';
+    f.answer_bn.value = a.answer_bn || '';
+    f.answer_banglish.value = a.answer_banglish || '';
+    f.category.value = a.category || 'General';
+    f.active.checked = a.active !== false;
+  }
+
+  function editKb(a) {
+    kbSelected = a;
+    fillKbForm(a);
+    text($('kbError'), ''); text($('kbOk'), ''); $('kbHistory').replaceChildren();
+    text($('kbMeta'), a.id ? `${a.id}  version ${a.version}, last change by ${a.updated_by || '?'} ${(a.updated_at || '').replace('T', ' ').slice(0, 16)}` : '');
+    $('kbDelete').classList.toggle('hidden', !a.id || !kbCanEdit());
+    $('kbHistoryBtn').classList.toggle('hidden', !a.id);
+    renderKbList();
+  }
+
+  function newKb(question) {
+    editKb({ question: question || '', keywords: [], answer: '', answer_bn: '', answer_banglish: '', category: 'General', active: true });
+    $('kbForm').question.focus();
+  }
+
+  function kbPayload() {
+    const f = $('kbForm');
+    return {
+      category: f.category.value, question: f.question.value.trim(), active: f.active.checked,
+      keywords: f.keywords.value.split(',').map((s) => s.trim()).filter(Boolean),
+      answer: f.answer.value.trim(), answer_bn: f.answer_bn.value.trim(), answer_banglish: f.answer_banglish.value.trim(),
+    };
+  }
+
+  async function saveKb(e) {
+    e.preventDefault();
+    text($('kbError'), ''); text($('kbOk'), '');
+    if (!kbCanEdit()) { text($('kbError'), 'Only an admin can change the knowledge base.'); return; }
+    const body = kbPayload();
+    try {
+      const saved = kbSelected && kbSelected.id
+        ? await api(`/api/v1/admin/kb/${encodeURIComponent(kbSelected.id)}`, { method: 'PATCH', body: JSON.stringify(body) })
+        : await api('/api/v1/admin/kb', { method: 'POST', body: JSON.stringify(body) });
+      await loadKb();
+      editKb(saved);
+      text($('kbOk'), saved.active ? 'Saved. The AI uses this from the next customer message.' : 'Saved as inactive. The AI will not use it.');
+    } catch (error) { text($('kbError'), error.message); }
+  }
+
+  async function deleteKb() {
+    if (!kbSelected || !kbSelected.id || !confirm(`Delete "${kbSelected.question}"? The AI stops using it at once.`)) return;
+    try {
+      await api(`/api/v1/admin/kb/${encodeURIComponent(kbSelected.id)}`, { method: 'DELETE' });
+      kbSelected = null;
+      await loadKb();
+      newKb();
+      text($('kbOk'), 'Deleted.');
+    } catch (error) { text($('kbError'), error.message); }
+  }
+
+  async function showKbHistory() {
+    if (!kbSelected || !kbSelected.id) return;
+    const box = $('kbHistory');
+    box.replaceChildren();
+    try {
+      const { history } = await api(`/api/v1/admin/kb/${encodeURIComponent(kbSelected.id)}/history`);
+      for (const h of history) {
+        const row = el('div', null, `${(h.created_at || '').replace('T', ' ').slice(0, 16)}  ${h.action} by ${h.actor || '?'}`);
+        if (h.snapshot && h.action !== 'delete' && kbCanEdit()) {
+          const b = el('button', null, 'Load this version');
+          b.style.cssText = 'padding:1px 8px;font-size:11px;margin-left:6px';
+          b.addEventListener('click', () => { fillKbForm(h.snapshot); text($('kbOk'), 'Old version loaded into the form. Press Save to restore it.'); });
+          row.appendChild(b);
+        }
+        box.appendChild(row);
+      }
+      if (!history.length) box.appendChild(el('div', null, 'No changes recorded (shipped article).'));
+    } catch (error) { text($('kbError'), error.message); }
+  }
+
+  async function draftKb() {
+    const f = $('kbForm');
+    const source = f.answer.value.trim() || f.answer_bn.value.trim() || f.answer_banglish.value.trim();
+    text($('kbError'), ''); text($('kbOk'), '');
+    if (!source) { text($('kbError'), 'Write the answer in at least one language first.'); return; }
+    $('kbDraft').disabled = true;
+    text($('kbOk'), 'AI is drafting...');
+    try {
+      const d = await api('/api/v1/admin/kb/draft', { method: 'POST', body: JSON.stringify({ text: source, question: f.question.value.trim() || null }) });
+      if (!f.question.value.trim()) f.question.value = d.question;
+      if (!f.answer.value.trim()) f.answer.value = d.answer;
+      if (!f.answer_bn.value.trim()) f.answer_bn.value = d.answer_bn;
+      if (!f.answer_banglish.value.trim()) f.answer_banglish.value = d.answer_banglish;
+      const kw = new Set(f.keywords.value.split(',').map((s) => s.trim()).filter(Boolean));
+      for (const k of d.keywords || []) kw.add(k);
+      f.keywords.value = [...kw].join(', ');
+      if (f.category.value === 'General' && d.category) f.category.value = d.category;
+      text($('kbOk'), 'Draft ready. Check every language, then press Save and teach.');
+    } catch (error) { text($('kbOk'), ''); text($('kbError'), error.message); }
+    $('kbDraft').disabled = false;
+  }
+
+  async function loadWelcome() {
+    const d = await api('/api/v1/admin/ai/welcome');
+    $('aiWelcome').value = d.text || '';
+    $('aiWelcome').placeholder = d.effective || '';
+    $('aiWelcome').readOnly = !kbCanEdit();
+    $('aiWelcomeSave').classList.toggle('hidden', !kbCanEdit());
+    text($('aiWelcomeMeta'), d.updated_by ? `Last change by ${d.updated_by} ${(d.updated_at || '').replace('T', ' ').slice(0, 16)}` : 'Using the default greeting');
+  }
+
+  async function saveWelcome() {
+    text($('aiWelcomeError'), ''); text($('aiWelcomeOk'), '');
+    try {
+      await api('/api/v1/admin/ai/welcome', { method: 'PUT', body: JSON.stringify({ text: $('aiWelcome').value }) });
+      await loadWelcome();
+      text($('aiWelcomeOk'), 'Saved. New chats show this message.');
+    } catch (error) { text($('aiWelcomeError'), error.message); }
+  }
+
+  async function loadInstructions() {
+    const d = await api('/api/v1/admin/ai/instructions');
+    $('aiInstructions').value = d.text || '';
+    $('aiInstructions').readOnly = !kbCanEdit();
+    $('aiInstrSave').classList.toggle('hidden', !kbCanEdit());
+    text($('aiInstrMeta'), d.updated_by ? `Last change by ${d.updated_by} ${(d.updated_at || '').replace('T', ' ').slice(0, 16)}` : 'Not set yet');
+  }
+
+  async function saveInstructions() {
+    text($('aiInstrError'), ''); text($('aiInstrOk'), '');
+    try {
+      await api('/api/v1/admin/ai/instructions', { method: 'PUT', body: JSON.stringify({ text: $('aiInstructions').value }) });
+      await loadInstructions();
+      text($('aiInstrOk'), 'Saved. Used from the next AI answer.');
+    } catch (error) { text($('aiInstrError'), error.message); }
+  }
+
+  async function tryQuestion() {
+    const out = $('tryOut');
+    out.replaceChildren();
+    const question = $('tryQ').value.trim();
+    if (!question) return;
+    try {
+      const r = await api('/api/v1/admin/kb/test', { method: 'POST', body: JSON.stringify({ question }) });
+      out.appendChild(el('div', null, `Detected language: ${LANG_LABEL[r.language] || r.language}`));
+      if (!r.matches.length) {
+        const none = el('div', 'alert warning', 'No article matches. The AI would say it has no verified information. ');
+        if (kbCanEdit()) {
+          const b = el('button', null, 'Write an answer for this');
+          b.addEventListener('click', () => teachFrom(question));
+          none.appendChild(b);
+        }
+        out.appendChild(none);
+        return;
+      }
+      for (const m of r.matches) {
+        const box = el('div', 'match');
+        box.appendChild(el('b', null, m.question));
+        box.appendChild(el('div', 'meta', `${m.category}  score ${m.score}`));
+        const a = kbArticles.find((x) => x.id === m.id);
+        if (a) { const b = el('button', null, 'Open'); b.style.cssText = 'padding:1px 8px;font-size:11px'; b.addEventListener('click', () => { showTeachTab('knowledge'); editKb(a); }); box.appendChild(b); }
+        out.appendChild(box);
+      }
+      out.appendChild(el('h3', null, 'Grounded answer')).style.cssText = 'font-size:13px;margin:8px 0 4px';
+      out.appendChild(el('div', 'summary', r.answer));
+    } catch (error) { out.appendChild(el('div', 'error', error.message)); }
+  }
+
+  function showTeachTab(tab) {
+    teachTab = tab;
+    for (const b of document.querySelectorAll('#teachTabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+    for (const name of ['knowledge', 'instructions', 'try']) $(`teach-${name}`).classList.toggle('hidden', name !== tab);
+    if (tab === 'instructions') { loadInstructions().catch((e) => text($('aiInstrError'), e.message)); loadWelcome().catch((e) => text($('aiWelcomeError'), e.message)); }
+  }
+
+  async function openTeach() {
+    $('teach').showModal();
+    try { await loadKb(); } catch (error) { text($('kbError'), error.message); }
+    for (const n of $('kbForm').querySelectorAll('input,textarea,select')) n.disabled = !kbCanEdit();
+    $('kbSave').classList.toggle('hidden', !kbCanEdit());
+    $('kbNew').classList.toggle('hidden', !kbCanEdit());
+    if (!kbSelected) { if (kbCanEdit()) newKb(); else if (kbArticles[0]) editKb(kbArticles[0]); }
+    showTeachTab(teachTab);
+  }
+
+  async function teachFrom(question) {
+    if ($('insights').open) $('insights').close();
+    teachTab = 'knowledge';
+    kbSelected = null;
+    await openTeach();
+    newKb(question);
+    text($('kbOk'), 'Write the answer the AI should give, then press Save and teach.');
+  }
+
+  // --------------------------------------------------------------- data flow
+  async function refresh() {
+    try {
+      await Promise.all([loadQueue(), loadStats(), selectedId ? loadTicket(selectedId) : null]);
+    } catch (error) {
+      if (error.status === 401) signOut();
+    }
+  }
+
+  async function loadStats() {
+    const s = await api('/api/v1/admin/stats');
+    const box = $('stats');
+    box.replaceChildren();
+    const items = [
+      ['Waiting', (s.tickets_by_status || {}).open || 0],
+      ['In progress', (s.tickets_by_status || {}).claimed || 0],
+      ['Agents online', s.agents_online || 0],
+      ['Urgent', (s.active_by_priority || {}).urgent || 0],
+      ['AI resolved', s.containment_rate == null ? 'n/a' : `${Math.round(s.containment_rate * 100)}%`],
+      ['AI actions', Object.values(s.ai_actions_by_kind || {}).reduce((a, b) => a + b, 0)],
+      ['Cases due', s.cases_due || 0],
+      ['Avg to claim', s.avg_seconds_to_claim == null ? 'n/a' : formatWait(s.avg_seconds_to_claim)],
+      ['CSAT', s.csat_positive_rate == null ? 'n/a' : `${Math.round(s.csat_positive_rate * 100)}%`],
+    ];
+    for (const [label, value] of items) {
+      const cell = el('div');
+      cell.appendChild(el('b', null, value));
+      cell.appendChild(document.createTextNode(label));
+      box.appendChild(cell);
+    }
+  }
+
+  async function loadQueue() {
+    if ($('filter').value === 'cases') return loadCases();
+    if ($('filter').value === 'video') return loadVideoRooms();
+    if ($('filter').value === 'recordings') return loadRecordings();
+    const mine = $('filter').value === 'mine';
+    const status = mine ? 'active' : $('filter').value;
+    const tickets = await api(`/api/v1/admin/handoffs?status=${encodeURIComponent(status)}&limit=100${mine ? '&mine=true' : ''}`);
+    const queue = $('queue');
+    queue.replaceChildren();
+    if (!tickets.length) { queue.appendChild(el('div', 'empty', 'No tickets. The AI is handling everything.')); return; }
+    for (const t of tickets) {
+      const item = el('div', `ticket${t.ticket_id === selectedId ? ' active' : ''}`);
+      item.tabIndex = 0;
+      const top = el('div', 'row');
+      top.appendChild(el('span', 'id', t.ticket_id));
+      top.appendChild(priorityPill(t.priority));
+      const mid = el('div', 'row');
+      mid.appendChild(el('span', 'pill', (t.reason || '').replace(/_/g, ' ')));
+      if (t.status === 'open' && t.routed_to) mid.appendChild(el('span', `pill ${t.routed_to === agent ? 'claimed' : ''}`, t.routed_to === agent ? 'for you' : `for ${t.routed_to}`));
+      if (t.language && t.language !== 'en-US') mid.appendChild(el('span', 'pill', t.language === 'bn-BD' ? 'Bangla' : 'Banglish'));
+      mid.appendChild(statusPill(t.status, t.assigned_agent));
+      const firstLine = (t.issue_summary || '').split('\n')[0].replace(/^Issue:\s*/, '');
+      const bottom = el('div', 'row');
+      bottom.appendChild(el('span', 'issue', firstLine));
+      bottom.appendChild(el('span', 'pill', formatWait(t.wait_seconds)));
+      item.append(top, mid, bottom);
+      item.addEventListener('click', () => select(t.ticket_id));
+      item.addEventListener('keydown', (e) => { if (e.key === 'Enter') select(t.ticket_id); });
+      queue.appendChild(item);
+    }
+  }
+
+  function select(ticketId) {
+    if (selectedId !== ticketId) {
+      selectedId = ticketId;
+      renderedMessageIds = new Set();
+      $('thread').replaceChildren();
+      $('replyText').value = '';
+    }
+    $('noSelection').classList.add('hidden');
+    $('convo').classList.remove('hidden');
+    loadTicket(ticketId);
+    loadQueue();
+  }
+
+  async function loadTicket(ticketId) {
+    const t = await api(`/api/v1/admin/handoffs/${encodeURIComponent(ticketId)}`);
+    if (ticketId !== selectedId) return;
+    selected = t;
+    text($('convoTitle'), `${t.ticket_id}  ${t.customer_name || 'Customer'}`);
+    $('convoStatus').replaceWith(Object.assign(statusPill(t.status, t.assigned_agent), { id: 'convoStatus' }));
+
+    const mine = t.status === 'claimed' && t.assigned_agent === agent;
+    $('claimBtn').classList.toggle('hidden', t.status !== 'open');
+    $('resolveBtn').classList.toggle('hidden', t.status === 'resolved' || (t.status === 'claimed' && !mine));
+    $('sendBtn').disabled = !mine;
+    $('suggestBtn').disabled = t.status === 'resolved';
+    $('videoBtn').disabled = t.status === 'resolved' || (t.status === 'claimed' && !mine);
+    $('replyText').disabled = !mine;
+    text($('composerHint'),
+      t.status === 'open' ? 'Take over the chat to reply. The AI keeps helping until you do.'
+      : t.status === 'claimed' && !mine ? `${t.assigned_agent} is handling this chat.`
+      : t.status === 'resolved' ? 'Resolved. The AI assistant has resumed this conversation.'
+      : 'You are live. The AI is paused for this customer.');
+
+    renderThread(t.messages || []);
+    renderContext(t);
+    renderReassign(t);
+  }
+
+  function renderThread(messages) {
+    const thread = $('thread');
+    const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+    for (const m of messages) {
+      if (renderedMessageIds.has(m.id)) continue;
+      renderedMessageIds.add(m.id);
+      const bubble = el('div', `msg ${m.role}`);
+      const who = m.role === 'user' ? 'Customer' : m.role === 'assistant' ? 'AI assistant' : m.role === 'agent' ? (m.author || 'Agent') : '';
+      if (who) bubble.appendChild(el('div', 'meta', `${who}  ${(m.created_at || '').slice(11, 16)}`));
+      bubble.appendChild(document.createTextNode(m.content));
+      thread.appendChild(bubble);
+    }
+    if (nearBottom) thread.scrollTop = thread.scrollHeight;
+  }
+
+  function renderContext(t) {
+    const ctx = $('ctx');
+    ctx.replaceChildren();
+    const section = (title, node) => { const s = el('section'); s.appendChild(el('h3', null, title)); s.appendChild(node); ctx.appendChild(s); };
+
+    const kv = el('dl', 'kv');
+    const rows = [
+      ['Priority', t.priority], ['Reason', (t.reason || '').replace(/_/g, ' ')], ['Department', t.department],
+      ['Order', t.order_id || 'none'], ['Identity', t.identity_verified ? 'verified by phone' : 'not verified'],
+      ['Language', t.language || 'unknown'], ['Routed to', t.routed_to || 'shared queue'],
+      ['Sentiment', (t.sentiment || '').replace(/_/g, ' ')], ['Contact', t.customer_contact || 'not provided'],
+      ['Created', t.created_at], ['Agent', t.assigned_agent || 'unassigned'],
+    ];
+    for (const [k, v] of rows) { kv.appendChild(el('dt', null, k)); kv.appendChild(el('dd', null, v || '')); }
+    section('Customer and ticket', kv);
+    if (t.next_step) section('Suggested next step', el('div', 'next', t.next_step));
+    section('AI handoff summary', el('div', 'summary', t.issue_summary));
+    if ((t.cases || []).length) {
+      const list = el('div');
+      for (const c of t.cases) list.appendChild(caseRow(c));
+      section('Actions taken by the AI', list);
+    }
+    if (t.resolution_note) section('Resolution note', el('div', 'summary', t.resolution_note));
+    if (t.recordings && t.recordings.length) {
+      const list = el('div');
+      for (const r of t.recordings) {
+        const box = el('div', 'case');
+        const top = el('div', 'row');
+        top.appendChild(el('b', null, r.room_id));
+        top.appendChild(el('span', `pill ${r.status === 'done' ? 'resolved' : 'claimed'}`, REC_STATUS[r.status] || r.status));
+        box.appendChild(top);
+        box.appendChild(el('div', 'issue', [r.recorded_by, fmtDuration(r.duration_seconds), r.language].filter(Boolean).join('  |  ')));
+        if (r.summary) box.appendChild(el('div', 'summary', r.summary));
+        if (!['discarded', 'expired'].includes(r.status)) {
+          const open = el('button', null, 'Watch and read transcript');
+          open.addEventListener('click', () => openRecording(r.room_id));
+          box.appendChild(open);
+        }
+        list.appendChild(box);
+      }
+      section('Video call recordings', list);
+    }
+  }
+
+  // ------------------------------------------------------------------- cases
+  const CASE_NAMES = { cancel_order: 'Order cancelled', return_pickup: 'Return pickup', callback: 'Callback' };
+  function caseRow(c) {
+    const row = el('div', 'case');
+    const top = el('div', 'row');
+    top.appendChild(el('b', null, `${CASE_NAMES[c.kind] || c.kind}  ${c.case_id}`));
+    top.appendChild(el('span', `pill ${c.status === 'completed' ? 'resolved' : 'claimed'}`, c.status));
+    row.appendChild(top);
+    const bits = [c.order_id, c.slot_label, c.contact_phone ? `0${c.contact_phone}` : null].filter(Boolean);
+    row.appendChild(el('div', 'issue', bits.join('  |  ')));
+    if (c.status === 'scheduled' || c.status === 'open') {
+      const done = el('button', null, c.kind === 'callback' ? 'Mark called' : 'Mark done');
+      done.addEventListener('click', async () => {
+        try {
+          await api(`/api/v1/admin/cases/${encodeURIComponent(c.case_id)}/complete`, { method: 'POST', body: JSON.stringify({ agent }) });
+        } catch (error) { alert(error.message); }
+        refresh();
+      });
+      row.appendChild(done);
+    } else if (c.completed_by) {
+      row.appendChild(el('div', 'issue', `done by ${c.completed_by}`));
+    }
+    return row;
+  }
+
+  async function loadCases() {
+    const cases = await api('/api/v1/admin/cases?status=active&limit=100');
+    const queue = $('queue');
+    queue.replaceChildren();
+    if (!cases.length) { queue.appendChild(el('div', 'empty', 'No callbacks or pickups due.')); return; }
+    for (const c of cases) queue.appendChild(caseRow(c));
+  }
+
+  // ------------------------------------------------------------------- video
+  // Calls open in /meet in a separate window. The admin key stays in this tab's sessionStorage,
+  // which a window opened from here shares.
+  function openMeet(roomId) {
+    const win = window.open(`/meet#mode=agent&room=${encodeURIComponent(roomId)}`, `meet_${roomId}`, 'width=1200,height=800');
+    if (!win) alert('Allow pop-ups for the agent console to open video calls.');
+  }
+
+  async function startVideo(ticketId) {
+    try {
+      const r = await api('/api/v1/admin/video/rooms', { method: 'POST', body: JSON.stringify({ agent, ticket_id: ticketId || null }) });
+      openMeet(r.room_id);
+    } catch (error) { alert(error.message); }
+    refresh();
+  }
+
+  async function loadVideoRooms() {
+    const rooms = await api('/api/v1/admin/video/rooms?status=live&limit=100');
+    const queue = $('queue');
+    queue.replaceChildren();
+    if (!rooms.length) { queue.appendChild(el('div', 'empty', 'No live video calls.')); return; }
+    for (const r of rooms) {
+      const row = el('div', 'case');
+      const top = el('div', 'row');
+      top.appendChild(el('b', null, r.room_id));
+      top.appendChild(el('span', `pill ${r.status === 'ringing' ? 'urgent' : 'claimed'}`, r.status === 'ringing' ? 'WAITING' : 'live'));
+      row.appendChild(top);
+      const who = r.origin === 'customer' ? 'Customer requested' : `Started by ${r.created_by}`;
+      row.appendChild(el('div', 'issue', [who, r.ticket_id, (r.created_at || '').slice(11, 16)].filter(Boolean).join('  |  ')));
+      const actions = el('div', 'row');
+      const joinBtn = el('button', null, r.status === 'ringing' ? 'Answer' : 'Join');
+      joinBtn.addEventListener('click', () => openMeet(r.room_id));
+      const endBtn = el('button', 'danger', 'End');
+      endBtn.addEventListener('click', async () => {
+        if (!confirm(`End ${r.room_id} for everyone?`)) return;
+        try { await api(`/api/v1/admin/video/rooms/${encodeURIComponent(r.room_id)}/end`, { method: 'POST', body: JSON.stringify({ agent }) }); }
+        catch (error) { alert(error.message); }
+        loadQueue();
+      });
+      actions.append(joinBtn, endBtn);
+      row.appendChild(actions);
+      queue.appendChild(row);
+    }
+  }
+
+  // -------------------------------------------------------------- recordings
+  const REC_STATUS = { recording: 'recording now', processing: 'processing', transcribing: 'transcribing...',
+    done: 'transcript ready', failed: 'transcript failed', saved: 'saved, no transcript', empty: 'empty',
+    discarded: 'deleted (no consent)', expired: 'deleted (retention)' };
+  let recOpen = null, recBlobUrl = null;
+
+  function fmtDuration(s) { if (s == null) return ''; return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`; }
+  function fmtSize(b) { return b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round((b || 0) / 1024)} KB`; }
+
+  async function loadRecordings() {
+    const recs = await api('/api/v1/admin/video/recordings?limit=100');
+    const queue = $('queue');
+    queue.replaceChildren();
+    if (!recs.length) { queue.appendChild(el('div', 'empty', 'No recorded calls yet. Calls are recorded automatically when an agent joins.')); return; }
+    for (const r of recs) {
+      const row = el('div', 'case');
+      const top = el('div', 'row');
+      top.appendChild(el('b', null, r.room_id));
+      top.appendChild(el('span', `pill ${r.status === 'done' ? 'resolved' : r.status === 'failed' ? 'urgent' : 'claimed'}`, REC_STATUS[r.status] || r.status));
+      row.appendChild(top);
+      row.appendChild(el('div', 'issue', [r.recorded_by, r.ticket_id, (r.created_at || '').slice(0, 16), fmtDuration(r.duration_seconds),
+        fmtSize(r.video_bytes), r.language].filter(Boolean).join('  |  ')));
+      if (r.summary) row.appendChild(el('div', 'issue', r.summary));
+      if (['discarded', 'expired'].includes(r.status)) { if (r.error) row.appendChild(el('div', 'issue', r.error)); queue.appendChild(row); continue; }
+      const open = el('button', null, 'Watch and read transcript');
+      open.addEventListener('click', () => openRecording(r.room_id));
+      const actions = el('div', 'row');
+      actions.appendChild(open);
+      row.appendChild(actions);
+      queue.appendChild(row);
+    }
+  }
+
+  async function fetchBlob(path) {
+    const headers = key ? { 'X-Admin-Key': key } : {};
+    const res = await fetch(API + path, { credentials: 'same-origin', headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.blob();
+  }
+
+  async function openRecording(roomId) {
+    let r;
+    try { r = await api(`/api/v1/admin/video/rooms/${encodeURIComponent(roomId)}/recording`); }
+    catch (error) { alert(error.message); return; }
+    recOpen = r;
+    $('recTitle').textContent = `Recorded call ${r.room_id}`;
+    $('recMeta').textContent = [`Recorded by ${r.recorded_by}`, (r.created_at || '').slice(0, 16), fmtDuration(r.duration_seconds),
+      r.language ? `language: ${r.language}` : '', REC_STATUS[r.status] || r.status].filter(Boolean).join('  |  ');
+    $('recSummary').textContent = r.summary || r.error || (r.status === 'done' ? '' : 'The transcript is not ready yet. Check back in a minute.');
+    $('recEnglish').textContent = r.transcript_english || '';
+    $('recOriginal').textContent = r.transcript_original || '';
+    $('recRetry').disabled = ['recording', 'transcribing', 'processing'].includes(r.status);
+    $('recDownloadTxt').disabled = !r.transcript_english;
+    $('recDownload').disabled = !r.has_video;
+    if (recBlobUrl) { URL.revokeObjectURL(recBlobUrl); recBlobUrl = null; }
+    $('recVideo').removeAttribute('src');
+    $('recording').showModal();
+    const kind = r.has_video ? 'video' : (r.has_audio ? 'audio' : null);
+    if (kind) {
+      try {
+        recBlobUrl = URL.createObjectURL(await fetchBlob(`/api/v1/admin/video/rooms/${encodeURIComponent(r.room_id)}/recording/${kind}`));
+        $('recVideo').src = recBlobUrl;
+      } catch (error) { $('recMeta').textContent += `  |  could not load media (${error.message})`; }
+    }
+  }
+
+  function saveFile(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  // ----------------------------------------------------------------- actions
+  async function claimTicket() {
+    try {
+      await api(`/api/v1/admin/handoffs/${encodeURIComponent(selectedId)}/claim`, { method: 'POST', body: JSON.stringify({ agent }) });
+    } catch (error) { alert(error.message); }
+    refresh();
+  }
+
+  async function sendReply() {
+    const message = $('replyText').value.trim();
+    if (!message) return;
+    $('sendBtn').disabled = true;
+    try {
+      await api(`/api/v1/admin/handoffs/${encodeURIComponent(selectedId)}/reply`, { method: 'POST', body: JSON.stringify({ agent, message }) });
+      $('replyText').value = '';
+    } catch (error) { alert(error.message); }
+    await loadTicket(selectedId);
+  }
+
+  async function resolveTicket() {
+    const note = prompt('Resolution note (internal, optional):', '');
+    if (note === null) return;
+    try {
+      await api(`/api/v1/admin/handoffs/${encodeURIComponent(selectedId)}/resolve`, {
+        method: 'POST', body: JSON.stringify({ agent, note: note || null })
+      });
+    } catch (error) { alert(error.message); }
+    refresh();
+  }
+
+  async function suggest() {
+    $('suggestBtn').disabled = true;
+    text($('composerHint'), 'Drafting a reply from the knowledge base...');
+    try {
+      const s = await api(`/api/v1/admin/handoffs/${encodeURIComponent(selectedId)}/suggest`, { method: 'POST' });
+      if (s.suggestion) $('replyText').value = s.suggestion;
+      text($('composerHint'), `Draft from ${s.source.replace('_', ' ')}. Review before sending.`);
+    } catch (error) { text($('composerHint'), error.message); }
+    $('suggestBtn').disabled = false;
+  }
+
+  $('signIn').addEventListener('click', signIn);
+  $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') signIn(); });
+  $('keySignIn').addEventListener('click', keySignIn);
+  $('adminKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') keySignIn(); });
+  $('presence').addEventListener('change', setPresence);
+  $('reassignTo').addEventListener('change', reassign);
+  $('teamBtn').addEventListener('click', async () => { await loadTeam(); $('team').showModal(); });
+  $('teamClose').addEventListener('click', () => $('team').close());
+  $('recClose').addEventListener('click', () => $('recording').close());
+  $('recording').addEventListener('close', () => { $('recVideo').pause(); if (recBlobUrl) { URL.revokeObjectURL(recBlobUrl); recBlobUrl = null; } });
+  $('recRetry').addEventListener('click', async () => {
+    try { await api(`/api/v1/admin/video/rooms/${encodeURIComponent(recOpen.room_id)}/recording/transcribe`, { method: 'POST' }); }
+    catch (error) { alert(error.message); return; }
+    $('recSummary').textContent = 'Transcribing. This takes about a minute for a 10 minute call.';
+    $('recRetry').disabled = true;
+    setTimeout(() => { if ($('recording').open) openRecording(recOpen.room_id); }, 20000);
+  });
+  $('recDownloadTxt').addEventListener('click', () => {
+    const r = recOpen;
+    const text = `Video call ${r.room_id}\nRecorded by ${r.recorded_by}, ${r.created_at}\nLanguage: ${r.language || ''}\n\n` +
+      `Summary\n${r.summary || ''}\n\nTranscript (English)\n${r.transcript_english || ''}\n\nAs spoken\n${r.transcript_original || ''}\n`;
+    saveFile(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${r.room_id}-transcript.txt`);
+  });
+  $('recDownload').addEventListener('click', async () => {
+    try { saveFile(await fetchBlob(`/api/v1/admin/video/rooms/${encodeURIComponent(recOpen.room_id)}/recording/video`), `${recOpen.room_id}.webm`); }
+    catch (error) { alert(error.message); }
+  });
+  $('insightsBtn').addEventListener('click', () => { $('insights').showModal(); showInsightsTab(insightsTab); });
+  $('teachBtn').addEventListener('click', openTeach);
+  $('teachClose').addEventListener('click', () => $('teach').close());
+  for (const b of document.querySelectorAll('#teachTabs button')) b.addEventListener('click', () => showTeachTab(b.dataset.tab));
+  $('kbForm').addEventListener('submit', saveKb);
+  $('kbNew').addEventListener('click', () => newKb());
+  $('kbDelete').addEventListener('click', deleteKb);
+  $('kbHistoryBtn').addEventListener('click', showKbHistory);
+  $('kbDraft').addEventListener('click', draftKb);
+  $('kbSearch').addEventListener('input', renderKbList);
+  $('aiInstrSave').addEventListener('click', saveInstructions);
+  $('aiWelcomeSave').addEventListener('click', saveWelcome);
+  $('tryBtn').addEventListener('click', tryQuestion);
+  $('tryQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryQuestion(); });
+  $('insClose').addEventListener('click', () => $('insights').close());
+  $('insRefresh').addEventListener('click', refreshInsights);
+  $('insDays').addEventListener('change', refreshInsights);
+  $('qKind').addEventListener('change', loadQuality);
+  $('qReviewed').addEventListener('change', loadQuality);
+  for (const b of document.querySelectorAll('.ins-tabs button')) b.addEventListener('click', () => showInsightsTab(b.dataset.tab));
+  $('newAgent').addEventListener('submit', addAgent);
+  $('signOut').addEventListener('click', signOut);
+  $('filter').addEventListener('change', loadQueue);
+  $('claimBtn').addEventListener('click', claimTicket);
+  $('resolveBtn').addEventListener('click', resolveTicket);
+  $('sendBtn').addEventListener('click', sendReply);
+  $('suggestBtn').addEventListener('click', suggest);
+  $('videoBtn').addEventListener('click', () => startVideo(selectedId));
+  $('conferenceBtn').addEventListener('click', async () => { /* big meeting (up to 200), not an 8-person call */ const title = (prompt('Conference title', 'Conference') || '').trim(); if (!title) return; try { const r = await api('/api/v1/admin/video/conferences', { method: 'POST', body: JSON.stringify({ agent, title }) }); openMeet(r.room_id); } catch (error) { alert(error.message); } refresh(); });
+  $('replyText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendReply(); });
+
+  $('agentName').value = agent;
+  // Resume an existing session cookie (or this tab's shared key) without asking again.
+  startSession().then((ok) => {
+    if (ok && me && (me.role === 'supervisor' || me.role === 'admin')) loadTeam().catch(() => {});
+  });
+})();
+</script>
+</body>
+</html>
