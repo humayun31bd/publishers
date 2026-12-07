@@ -25,6 +25,7 @@ export default function SupportWidget({ lang }: { lang: Lang }) {
     s.setAttribute('data-assistant-id', PROJECT);
     s.setAttribute('data-lang', lang);
     s.setAttribute('data-voice-lang', 'bn-BD');
+    s.setAttribute('data-auto-voice', 'true'); // open chat: greet by voice in Bangla, then listen
     s.setAttribute('data-primary-color', '#7c2d12');
     document.body.appendChild(s);
   }, [lang]);
