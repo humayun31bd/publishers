@@ -24,6 +24,7 @@ export default function SupportWidget({ lang }: { lang: Lang }) {
     s.setAttribute('data-support-url', SUPPORT);
     s.setAttribute('data-assistant-id', PROJECT);
     s.setAttribute('data-lang', lang);
+    s.setAttribute('data-voice-lang', 'bn-BD');
     s.setAttribute('data-primary-color', '#7c2d12');
     document.body.appendChild(s);
   }, [lang]);
@@ -31,7 +32,7 @@ export default function SupportWidget({ lang }: { lang: Lang }) {
 }
 
 export function SupportLinks({ lang }: { lang: Lang }) {
-  const q = `project=${PROJECT}&lang=${lang}`;
+  const q = `project=${PROJECT}&lang=bn`; // voice support is Bangla by default
   return (
     <div className="flex flex-wrap gap-3 text-sm">
       <button type="button" className="btn" onClick={() => (document.querySelector('#customer-support-ai-root') as HTMLElement | null)?.shadowRoot?.querySelector<HTMLElement>('.widget-launcher, [class*=launcher]')?.click()}>
