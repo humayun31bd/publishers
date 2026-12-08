@@ -760,6 +760,7 @@
     return msg;
   }
 
+  let backupVoiceNoticeShown = false;
   async function speakBanglaReply(text, sequence, messageElement) {
     // Show a live counter while the voice is generated (and while waiting in line if the model is busy).
     const started = Date.now();
@@ -769,7 +770,9 @@
       const s = Math.floor((Date.now() - started) / 1000);
       voiceStatus.textContent = busy
         ? `অপেক্ষা করুন, আমি প্রসেস করছি... অন্য উত্তর শেষ হচ্ছে (${s} সেকেন্ড)`
-        : `অপেক্ষা করুন, আমি প্রসেস করছি... (${s} সেকেন্ড)`;
+        : s >= 8
+          ? `অপেক্ষা করুন, আমি প্রসেস করছি... Gemini ভয়েস ধীর, ব্যাকআপ ভয়েস চলছে (${s} সেকেন্ড)`
+          : `অপেক্ষা করুন, আমি প্রসেস করছি... (${s} সেকেন্ড)`;
     };
     const timer = setInterval(tick, 1000);
     tick();
@@ -784,7 +787,14 @@
             body: JSON.stringify({ text })
           });
           if (sequence !== speechSequence || !voiceEnabled) return;
-          if (response.ok) { audioBlob = await response.blob(); break; }
+          if (response.ok) {
+            audioBlob = await response.blob();
+            if (response.headers.get('X-TTS-Engine') === 'local' && !backupVoiceNoticeShown) {
+              backupVoiceNoticeShown = true;
+              appendMessage('system', '⚠️ Gemini ভয়েস এখন কাজ করছে না, তাই ব্যাকআপ ভয়েস ব্যবহার হচ্ছে (উত্তর পেতে প্রায় ৩০ সেকেন্ড লাগবে)। Gemini voice is unavailable, using the slower backup voice.');
+            }
+            break;
+          }
           // Model busy (429) or gateway timeout while queued: keep waiting and retry, up to ~5 minutes.
           if ((response.status === 429 || response.status === 502 || response.status === 504) && Date.now() - started < 300000) {
             busy = true; tick();

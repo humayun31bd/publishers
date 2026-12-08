@@ -200,9 +200,11 @@ async def _gemini_tts_wav(text: str) -> bytes:
 async def synthesize_bangla_speech(payload: SpeechRequest, request: Request):
     rate_limiter.check(request, "tts", settings.RATE_LIMIT_TTS_PER_MIN)
     # Gemini TTS first (fast, gemini-3.8-flash-lite-tts); local Chatterbox model as fallback.
+    engine = "gemini"
     try:
         audio = await _gemini_tts_wav(payload.text)
     except Exception as gemini_exc:
+        engine = "local"
         logger.warning("Gemini TTS failed, using local model: %s", gemini_exc)
         try:
             audio = await run_in_threadpool(bangla_tts_service.synthesize, payload.text)
@@ -213,7 +215,8 @@ async def synthesize_bangla_speech(payload: SpeechRequest, request: Request):
     return Response(
         content=audio,
         media_type="audio/wav",
-        headers={"Cache-Control": "no-store"}
+        headers={"Cache-Control": "no-store", "X-TTS-Engine": engine,
+                 "Access-Control-Expose-Headers": "X-TTS-Engine"}
     )
 
 
