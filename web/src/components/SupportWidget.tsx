@@ -18,7 +18,7 @@ export default function SupportWidget({ lang }: { lang: Lang }) {
     const s = document.createElement('script');
     s.id = 'argg-support-widget';
     // Talk to support.arggbd.com directly so chat, voice (WebSocket), call and video all work.
-    s.src = `${SUPPORT}/widget.js?v=20261207`; // bump to refresh browser caches after widget updates
+    s.src = `${SUPPORT}/widget.js?v=20261208`; // bump to refresh browser caches after widget updates
     s.async = true;
     s.setAttribute('data-api-url', SUPPORT);
     s.setAttribute('data-support-url', SUPPORT);
