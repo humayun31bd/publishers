@@ -1,7 +1,7 @@
 #!/bin/bash
 # Gemini voice (TTS) health check for support.arggbd.com. Runs from cron every 15 minutes.
 # Emails ALERT_TO once when Gemini voice starts failing, and once when it recovers.
-ALERT_TO="${ALERT_TO:-support@arggbd.com}"
+ALERT_TO="${ALERT_TO:-kabir31bd@gmail.com}"
 STATE=/var/lib/gemini-tts-monitor.state
 LOG=/var/log/gemini-tts-monitor.log
 since=$(date '+%Y-%m-%d %H:%M:%S')
