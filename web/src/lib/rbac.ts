@@ -17,7 +17,7 @@ const MATRIX: Record<Role, Partial<Record<Resource, Partial<Record<Action, true 
     authors: { read: true, create: true, update: true, delete: true },
     publishers: { read: true, create: true, update: true, delete: true },
     users: { read: true, create: true, update: true, delete: true },
-    orders: { read: true, update: true },
+    orders: { read: true, create: true, update: true }, // create = import from Google Sheets/CSV
     audit: { read: true },
   },
   editor: {

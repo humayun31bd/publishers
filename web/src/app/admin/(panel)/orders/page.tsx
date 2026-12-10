@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { api, bdt, useCan, useLoad } from '../../_lib';
+import ImportOrders from './ImportOrders';
 
 type Order = {
   id: string; order_code: string; book_title: string; full_name: string; phone: string; email: string | null; quantity: number;
@@ -24,6 +25,8 @@ export default function OrdersPage() {
   const [query, setQuery] = useState('');
   const { data, error, loading, reload } = useLoad<List>(`/api/admin/orders?view=${view}&q=${encodeURIComponent(query)}`);
   const [open, setOpen] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const can = useCan();
 
   return (
     <div className="space-y-4">
@@ -32,8 +35,13 @@ export default function OrdersPage() {
           <h1 className="font-serif text-2xl font-bold">Orders</h1>
           <p className="text-sm text-stone-500">Guest orders from “Buy now” and pre-orders. Record payment, ship or send the digital copy, then complete.</p>
         </div>
-        {data && <div className="text-sm">Received total: <b className="text-brand">{bdt(Number(data.counts.received_minor))}</b></div>}
+        <div className="flex items-center gap-3">
+          {data && <div className="text-sm">Received total: <b className="text-brand">{bdt(Number(data.counts.received_minor))}</b></div>}
+          {can('orders', 'create') && <button className="btn-outline text-sm" onClick={() => setImporting((v) => !v)}>📥 Import from Google Sheet</button>}
+        </div>
       </div>
+
+      {importing && <ImportOrders onClose={() => setImporting(false)} onDone={reload} />}
 
       <div className="flex flex-wrap gap-2">
         {VIEWS.map(([k, label]) => (
@@ -128,7 +136,7 @@ function OrderPanel({ order: o, couriers, onChange }: { order: Order; couriers: 
         <div><a className="text-brand" href={`tel:${o.phone}`}>{o.phone}</a>{o.email && <> · <a className="text-brand" href={`mailto:${o.email}`}>{o.email}</a></>}</div>
         <div className="text-stone-600">{[o.address, o.district].filter(Boolean).join(', ') || 'No address'}</div>
         {o.note && <div className="rounded bg-white p-2 text-xs">“{o.note}”</div>}
-        <div className="text-xs text-stone-500">{o.source === 'buy_now' ? 'Buy now' : 'Pre-order'} · {FORMAT[o.format]} · {o.quantity} copy</div>
+        <div className="text-xs text-stone-500">{o.source === 'buy_now' ? 'Buy now' : o.source === 'import' ? 'Imported (sheet)' : 'Pre-order'} · {FORMAT[o.format]} · {o.quantity} copy</div>
       </section>
 
       <section className="space-y-2">
