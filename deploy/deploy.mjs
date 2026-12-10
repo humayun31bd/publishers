@@ -56,6 +56,7 @@ const steps = {
       ANTHROPIC_API_KEY: l.ANTHROPIC_API_KEY || '',
       SUPPORT_EMAIL: l.SUPPORT_EMAIL || 'support@arggbd.com',
       SMTP_HOST: l.SMTP_HOST || '', SMTP_PORT: l.SMTP_PORT || '587', SMTP_USER: l.SMTP_USER || '', SMTP_PASS: l.SMTP_PASS || '',
+      GOOGLE_SA_EMAIL: l.GOOGLE_SA_EMAIL || '', GOOGLE_SA_PRIVATE_KEY: l.GOOGLE_SA_PRIVATE_KEY || '',
       COOKIE_SECURE: 'true',
       PORT: String(PORT),
     };
