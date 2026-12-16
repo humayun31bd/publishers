@@ -13,7 +13,7 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
   const books = await listBooks({ limit: 100 });
   return (
     <div className="mx-auto max-w-5xl py-6">
-      <PreorderForm mode="buy" lang={lang} defaultBookId={book} books={books.map((b: any) => ({ id: b.id, title: b.title, price_minor: b.price_minor }))} />
+      <PreorderForm mode="buy" lang={lang} defaultBookId={book} books={books.map((b: any) => ({ id: b.id, title: b.title, price_minor: b.price_minor, print_price_minor: b.print_price_minor }))} />
     </div>
   );
 }

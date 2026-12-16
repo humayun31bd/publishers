@@ -5,7 +5,7 @@ import { SubmitModal } from '@/components/SubmitModal';
 import { PreorderForm } from '@/components/PreorderForm';
 import type { Lang } from '@/lib/i18n';
 
-type Book = { id: string; slug: string; title: string; subtitle?: string | null; cover_url?: string | null; price_minor: number; page_count: number; authors?: { pen_name?: string } };
+type Book = { id: string; slug: string; title: string; subtitle?: string | null; cover_url?: string | null; price_minor: number; print_price_minor?: number | null; page_count: number; authors?: { pen_name?: string } };
 type Featured = Book & { description?: string | null; toc: { id: string; position: number; title: string }[] };
 
 const T = {
@@ -95,7 +95,7 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
       </section>
 
       {/* Pre-order entry form */}
-      <PreorderForm lang={lang} defaultBookId={featured?.id} books={books.map((b) => ({ id: b.id, title: b.title, price_minor: b.price_minor }))} />
+      <PreorderForm lang={lang} defaultBookId={featured?.id} books={books.map((b) => ({ id: b.id, title: b.title, price_minor: b.price_minor, print_price_minor: b.print_price_minor }))} />
 
       {/* Featured book with chapter list */}
       {featured && (

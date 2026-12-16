@@ -49,12 +49,12 @@ async function prepare(d: z.infer<typeof Run>) {
     clean.push(r.row);
   });
   const titles = [...new Set(clean.map((r) => r.book_title.toLowerCase()))];
-  const books = titles.length ? await q<{ id: string; t: string; price_minor: number }>(`select distinct on (lower(title)) id, lower(title) t, price_minor from books where lower(title) = any($1) order by lower(title), created_at desc`, [titles]) : [];
+  const books = titles.length ? await q<{ id: string; t: string; price_minor: number; print_price_minor: number | null }>(`select distinct on (lower(title)) id, lower(title) t, price_minor, print_price_minor from books where lower(title) = any($1) order by lower(title), created_at desc`, [titles]) : [];
   const byTitle = new Map(books.map((b) => [b.t, b]));
   const existing = new Set(clean.length ? (await q<{ import_ref: string }>('select import_ref from preorders where import_ref = any($1)', [clean.map((r) => r.import_ref)])).map((r) => r.import_ref) : []);
   const prepared: Prepared[] = clean.map((row) => {
     const b = byTitle.get(row.book_title.toLowerCase());
-    const unit = b?.price_minor ?? 0;
+    const unit = (row.format === 'ebook' ? b?.price_minor : b?.print_price_minor ?? b?.price_minor) ?? 0;
     return { row, book_id: b?.id ?? null, unit_minor: row.total_minor !== null ? Math.round(row.total_minor / row.quantity) : unit, total_minor: row.total_minor ?? unit * row.quantity, duplicate: existing.has(row.import_ref) };
   });
   const unmatched = [...new Set(prepared.filter((p) => !p.book_id).map((p) => p.row.book_title))].slice(0, 50);

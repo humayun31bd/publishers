@@ -3,7 +3,9 @@ import { useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 import { PaymentDetails } from './PaymentDetails';
 
-type BookOpt = { id: string; title: string; price_minor?: number };
+type BookOpt = { id: string; title: string; price_minor?: number; print_price_minor?: number | null };
+/** Printed copy uses print_price_minor (falls back to price_minor); ebook uses price_minor. */
+const unitFor = (b: BookOpt, format: 'print' | 'ebook' | 'both') => (format === 'ebook' ? b.price_minor : b.print_price_minor ?? b.price_minor) ?? 0;
 
 const T = {
   buyTag: { bn: 'অর্ডার করুন', en: 'Order now' },
@@ -121,7 +123,7 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
           <label className="space-y-1 sm:col-span-2">
             <span className="text-sm font-medium">{tx('book')} *</span>
             <select value={bookSel} onChange={(e) => setBookSel(e.target.value)} className={input}>
-              {books.map((b) => <option key={b.id} value={b.id}>{b.title}{b.price_minor ? ` (৳${(b.price_minor / 100).toLocaleString()})` : ''}</option>)}
+              {books.map((b) => <option key={b.id} value={b.id}>{b.title}{unitFor(b, format) ? ` (৳${(unitFor(b, format) / 100).toLocaleString()})` : ''}</option>)}
               <option value="other">{tx('otherBook')}</option>
             </select>
           </label>

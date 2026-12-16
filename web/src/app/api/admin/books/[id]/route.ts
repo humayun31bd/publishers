@@ -34,6 +34,7 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
   const set = (col: string, v: unknown) => { args.push(v); sets.push(`${col} = $${args.length}`); };
   for (const k of ['title', 'subtitle', 'description', 'language', 'isbn', 'cover_url', 'preview_pages', 'author_id', 'category_id'] as const) if (b[k] !== undefined) set(k, b[k] === '' ? null : b[k]);
   if (b.price_bdt !== undefined) set('price_minor', Math.round(b.price_bdt * 100));
+  if (b.print_price_bdt !== undefined) set('print_price_minor', b.print_price_bdt === null ? null : Math.round(b.print_price_bdt * 100));
   if (b.publisher_id !== undefined && scope !== 'own') set('publisher_id', b.publisher_id);
   if (!sets.length) throw new HttpError(400, 'Nothing to update');
   const book = await one(`update books set ${sets.join(', ')}, updated_at = now() where id = $1 returning *`, args);

@@ -6,7 +6,7 @@ const AUTHOR_JSON = `json_build_object('id', a.id, 'slug', a.slug, 'pen_name', a
 /** Published catalogue listing. */
 export async function listBooks(opts: { q?: string | null; limit?: number } = {}) {
   return q(
-    `select b.id, b.slug, b.title, b.subtitle, b.cover_url, b.price_minor, b.currency, b.language, b.page_count, b.published_at, ${AUTHOR_JSON}
+    `select b.id, b.slug, b.title, b.subtitle, b.cover_url, b.price_minor, b.print_price_minor, b.currency, b.language, b.page_count, b.published_at, ${AUTHOR_JSON}
      from books b join authors a on a.id = b.author_id
      where b.status = 'published' and ($1::text is null or b.title ilike '%' || $1 || '%')
      order by b.published_at desc nulls last limit $2`,
@@ -19,7 +19,7 @@ export async function getBookPublic(idOrSlug: string) {
   // Route params arrive percent-encoded for non-ASCII (e.g. Bangla) slugs.
   try { idOrSlug = decodeURIComponent(idOrSlug).normalize('NFC'); } catch { /* keep raw */ }
   const book = await one(
-    `select b.id, b.slug, b.title, b.subtitle, b.description, b.language, b.isbn, b.cover_url, b.price_minor, b.currency,
+    `select b.id, b.slug, b.title, b.subtitle, b.description, b.language, b.isbn, b.cover_url, b.price_minor, b.print_price_minor, b.currency,
             b.preview_pages, b.page_count, b.status, b.content_hash, b.signature, b.signed_at, b.published_at,
             json_build_object('id', a.id, 'slug', a.slug, 'pen_name', a.pen_name, 'photo_url', a.photo_url, 'bio', a.bio, 'verified', a.verified) as authors,
             a.user_id as owner_id

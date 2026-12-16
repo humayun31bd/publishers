@@ -22,7 +22,7 @@ export default function BookEditor({ bookId, initialStep = 1 }: { bookId: string
   const [step, setStep] = useState(initialStep);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<Record<string, any>>({ title: '', subtitle: '', description: '', language: 'bn', isbn: '', cover_url: '', price_bdt: 0, preview_pages: 2, author_id: '', publisher_id: user.publisher_id ?? '' });
+  const [form, setForm] = useState<Record<string, any>>({ title: '', subtitle: '', description: '', language: 'bn', isbn: '', cover_url: '', price_bdt: 0, print_price_bdt: '', preview_pages: 2, author_id: '', publisher_id: user.publisher_id ?? '' });
   const [manual, setManual] = useState<{ title: string; body: string }[]>([{ title: 'Chapter 1', body: '' }]);
   const [qr, setQr] = useState<any>(null);
   const readOnly = !can('books', bookId ? 'update' : 'create');
@@ -31,7 +31,7 @@ export default function BookEditor({ bookId, initialStep = 1 }: { bookId: string
     if (!bookId) return;
     const r = await api<{ book: Book; chapters: Chapter[] }>(`/api/admin/books/${bookId}`);
     setBook(r.book); setChapters(r.chapters);
-    setForm({ title: r.book.title, subtitle: r.book.subtitle ?? '', description: r.book.description ?? '', language: r.book.language, isbn: r.book.isbn ?? '', cover_url: r.book.cover_url ?? '', price_bdt: r.book.price_minor / 100, preview_pages: r.book.preview_pages, author_id: r.book.author_id, publisher_id: r.book.publisher_id ?? '' });
+    setForm({ title: r.book.title, subtitle: r.book.subtitle ?? '', description: r.book.description ?? '', language: r.book.language, isbn: r.book.isbn ?? '', cover_url: r.book.cover_url ?? '', price_bdt: r.book.price_minor / 100, print_price_bdt: r.book.print_price_minor == null ? '' : r.book.print_price_minor / 100, preview_pages: r.book.preview_pages, author_id: r.book.author_id, publisher_id: r.book.publisher_id ?? '' });
   };
   useEffect(() => {
     load().catch((e) => setMsg({ ok: false, text: e.message }));
@@ -143,12 +143,15 @@ export default function BookEditor({ bookId, initialStep = 1 }: { bookId: string
             <select className="input" value={form.language} onChange={(e) => set('language', e.target.value)} disabled={readOnly}>{LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           <div><label className="label">ISBN</label><input className="input" value={form.isbn} onChange={(e) => set('isbn', e.target.value)} disabled={readOnly} /></div>
           <div>
-            <label className="label">Price (৳)</label>
+            <label className="label">eBook price (৳)</label>
             <div className="flex items-center gap-2">
               <input className="input" type="number" min={0} step="any" value={form.price_bdt} onChange={(e) => set('price_bdt', e.target.value)} disabled={readOnly} />
               <label className="flex shrink-0 items-center gap-1 text-sm"><input type="checkbox" checked={free} onChange={(e) => set('price_bdt', e.target.checked ? 0 : 150)} disabled={readOnly} /> Free</label>
             </div>
             <p className="mt-1 text-xs text-stone-500">{free ? 'Free: anyone can read the whole book, no login needed.' : 'Paid: readers must buy to read beyond the preview.'}</p>
+            <label className="label mt-2">Printed copy price (৳)</label>
+            <input className="input" type="number" min={0} step="any" placeholder="Same as eBook price" value={form.print_price_bdt ?? ''} onChange={(e) => set('print_price_bdt', e.target.value)} disabled={readOnly} />
+            <p className="mt-1 text-xs text-stone-500">Used for print / pre-orders. Leave empty to use the eBook price.</p>
           </div>
           <div><label className="label">Free preview pages</label><input className="input" type="number" min={0} max={50} value={form.preview_pages} onChange={(e) => set('preview_pages', e.target.value)} disabled={readOnly || free} /></div>
           <div className="sm:col-span-2"><label className="label">Cover image URL</label><input className="input" placeholder="/files/covers/... or https://..." value={form.cover_url} onChange={(e) => set('cover_url', e.target.value)} disabled={readOnly} /></div>

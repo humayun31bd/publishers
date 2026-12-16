@@ -39,9 +39,9 @@ export const POST = handle(async (req: Request) => {
   const publisherId = scope === 'own' ? user.publisher_id : b.publisher_id ?? null;
   if (!(await one('select 1 from authors where id = $1', [b.author_id]))) throw new HttpError(400, 'Author not found');
   const book = await one(
-    `insert into books (author_id, publisher_id, category_id, slug, title, subtitle, description, language, isbn, cover_url, price_minor, preview_pages)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
-    [b.author_id, publisherId, b.category_id ?? null, slugify(b.title), b.title, b.subtitle ?? null, b.description ?? null, b.language, b.isbn ?? null, b.cover_url || null, Math.round(b.price_bdt * 100), b.preview_pages],
+    `insert into books (author_id, publisher_id, category_id, slug, title, subtitle, description, language, isbn, cover_url, price_minor, preview_pages, print_price_minor)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,
+    [b.author_id, publisherId, b.category_id ?? null, slugify(b.title), b.title, b.subtitle ?? null, b.description ?? null, b.language, b.isbn ?? null, b.cover_url || null, Math.round(b.price_bdt * 100), b.preview_pages, b.print_price_bdt == null ? null : Math.round(b.print_price_bdt * 100)],
   );
   await audit(user.id, 'create', 'books', book.id, { title: b.title });
   return NextResponse.json({ book }, { status: 201 });

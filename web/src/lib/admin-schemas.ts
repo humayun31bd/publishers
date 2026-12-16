@@ -10,6 +10,8 @@ export const BookAdminInput = z.object({
   isbn: z.string().max(20).nullish(),
   cover_url: z.string().max(500).nullish(),
   price_bdt: z.coerce.number().min(0).max(100000).default(0),
+  /** Printed copy price. Empty/null = same as ebook price. */
+  print_price_bdt: z.preprocess((v) => (v === '' || v === undefined ? null : v), z.coerce.number().min(0).max(100000).nullable()).optional(),
   preview_pages: z.coerce.number().int().min(0).max(50).default(2),
   author_id: z.string().uuid(),
   publisher_id: z.string().uuid().nullish(),

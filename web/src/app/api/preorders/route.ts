@@ -27,10 +27,11 @@ export const POST = handle(async (req: Request) => {
   const d = PreOrder.parse(await req.json());
   if (d.website) return NextResponse.json({ ok: true }); // silently drop bots
   let bookId = d.book_id ?? null;
-  const book = bookId ? await one<{ price_minor: number }>('select price_minor from books where id = $1', [bookId]) : null;
+  const book = bookId ? await one<{ price_minor: number; print_price_minor: number | null }>('select price_minor, print_price_minor from books where id = $1', [bookId]) : null;
   if (!book) bookId = null;
   // Price always comes from the database, never from the browser.
-  const unit = book?.price_minor ?? 0;
+  // Ebook uses the ebook price; print / both use the printed copy price.
+  const unit = (d.format === 'ebook' ? book?.price_minor : book?.print_price_minor ?? book?.price_minor) ?? 0;
   const total = unit * d.quantity;
   const delivery = d.format === 'ebook' ? 'not_required' : 'pending';
   const row = await one<{ id: string; order_no: string; created_at: string; book_title: string }>(
