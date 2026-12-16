@@ -21,6 +21,9 @@ const T = {
   featured: { bn: 'নির্বাচিত বই', en: 'Featured Book' },
   readFree: { bn: 'বিনামূল্যে পড়ুন', en: 'Read free' },
   details: { bn: 'বিস্তারিত', en: 'Details' },
+  buyNow: { bn: 'এখনই কিনুন', en: 'Buy now' },
+  printPrice: { bn: 'মুদ্রিত বই', en: 'Printed' },
+  ebookPrice: { bn: 'ই-বুক', en: 'eBook' },
   chapters: { bn: 'অধ্যায়সমূহ', en: 'Chapters' },
   chapterHint: { bn: 'যেকোনো অধ্যায়ে ক্লিক করুন, অথবা মুদ্রিত বইয়ের কিউআর কোড স্ক্যান করে সরাসরি সেই অধ্যায় পড়ুন।', en: 'Click any chapter, or scan the QR code in the printed book to open that chapter directly.' },
   pages: { bn: 'পৃষ্ঠা', en: 'pages' },
@@ -89,6 +92,7 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link href="/books" className="rounded-xl bg-[#B8913A] px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-[#c9a227]">{tx('explore')}</Link>
             <a href="#preorder" className="rounded-xl bg-white px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-stone-200">{tx('preorder')}</a>
+            {featured && featured.price_minor > 0 && <Link href={`/order?book=${featured.id}`} className="rounded-xl bg-emerald-600 px-6 py-3 font-medium text-white shadow-lg transition hover:bg-emerald-500">{tx('buyNow')}</Link>}
             <button onClick={() => setModal(true)} className="rounded-xl border border-stone-400 px-6 py-3 font-medium text-white transition hover:bg-white/10">{tx('submit')}</button>
           </div>
         </div>
@@ -115,8 +119,9 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
                   <Link href={`/read/${featured.id}`} className="btn">{tx('readFree')}</Link>
                 ) : (
                   <>
-                    <span className="self-center text-xl font-bold text-brand">৳{(featured.price_minor / 100).toLocaleString()}</span>
-                    <a href="#preorder" className="btn">{tx('preorder')}</a>
+                    <span className="self-center text-lg font-bold text-brand">{tx('printPrice')} ৳{((featured.print_price_minor ?? featured.price_minor) / 100).toLocaleString()} <span className="text-stone-400">•</span> {tx('ebookPrice')} ৳{(featured.price_minor / 100).toLocaleString()}</span>
+                    <Link href={`/order?book=${featured.id}`} className="btn">{tx('buyNow')}</Link>
+                    <a href="#preorder" className="rounded-xl border px-4 py-2 text-sm font-medium hover:border-brand">{tx('preorder')}</a>
                   </>
                 )}
                 <Link href={`/books/${encodeURIComponent(featured.slug)}`} className="rounded-xl border px-4 py-2 text-sm font-medium hover:border-brand">{tx('details')}</Link>

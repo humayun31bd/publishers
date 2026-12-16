@@ -38,7 +38,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           <Link href={`/authors/${a?.slug}`} className="mt-1 inline-block text-brand">{a?.pen_name}</Link>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-2xl font-bold text-brand">{book.price_minor ? formatBDT(book.price_minor) : 'Free'}</span>
+          <span className="text-2xl font-bold text-brand">{book.price_minor ? (book.print_price_minor != null && book.print_price_minor !== book.price_minor ? `Printed ${formatBDT(book.print_price_minor)} • eBook ${formatBDT(book.price_minor)}` : formatBDT(book.price_minor)) : 'Free'}</span>
           {access.ok ? (
             <>
               <Link href={`/read/${book.id}`} className="btn">{book.price_minor === 0 ? '📖 Read full book free' : 'Read now'}</Link>

@@ -53,6 +53,7 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
   const buy = mode === 'buy';
   const [bookSel, setBookSel] = useState(books.find((b) => b.id === defaultBookId)?.id ?? books[0]?.id ?? 'other');
   const [format, setFormat] = useState<'print' | 'ebook' | 'both'>('print');
+  const selBook = books.find((b) => b.id === bookSel);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<{ order_no?: string; created_at?: string; book_title?: string; quantity?: number; total_minor?: number } | null>(null);
@@ -123,7 +124,11 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
           <label className="space-y-1 sm:col-span-2">
             <span className="text-sm font-medium">{tx('book')} *</span>
             <select value={bookSel} onChange={(e) => setBookSel(e.target.value)} className={input}>
-              {books.map((b) => <option key={b.id} value={b.id}>{b.title}{unitFor(b, format) ? ` (৳${(unitFor(b, format) / 100).toLocaleString()})` : ''}</option>)}
+              {books.map((b) => {
+                const pr = b.print_price_minor ?? b.price_minor ?? 0, eb = b.price_minor ?? 0;
+                const price = !pr && !eb ? '' : pr === eb ? ` (৳${(eb / 100).toLocaleString()})` : ` (${tx('print')} ৳${(pr / 100).toLocaleString()} / ${tx('ebook')} ৳${(eb / 100).toLocaleString()})`;
+                return <option key={b.id} value={b.id}>{b.title}{price}</option>;
+              })}
               <option value="other">{tx('otherBook')}</option>
             </select>
           </label>
@@ -155,8 +160,7 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
               {(['print', 'ebook', 'both'] as const).map((v) => (
                 <button type="button" key={v} onClick={() => setFormat(v)}
                   className={`flex-1 rounded-xl border px-3 py-2 text-sm font-medium transition ${format === v ? 'border-brand bg-brand text-white' : 'border-stone-300 hover:border-brand dark:border-stone-700'}`}>
-                  {tx(v)}
-                </button>
+                  {tx(v)}{selBook && unitFor(selBook, v) ? ` · ৳${(unitFor(selBook, v) / 100).toLocaleString()}` : ''}                </button>
               ))}
             </div>
           </div>
