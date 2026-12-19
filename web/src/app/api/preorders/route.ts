@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { one } from '@/lib/db';
 import { handle } from '@/lib/http';
 import { rateLimit } from '@/lib/rate-limit';
+import { pwywActive } from '@/lib/pwyw';
 
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
 
@@ -19,6 +20,11 @@ const PreOrder = z.object({
   note: opt(1000),
   website: z.string().optional(), // honeypot, must stay empty
   source: z.enum(['preorder', 'buy_now']).default('preorder'),
+  // Pay-what-you-want (ebook only, until the campaign deadline). Taka, 0 allowed.
+  amount_bdt: z.coerce.number().min(0).max(1_000_000).optional().nullable(),
+  // Manual payment proof: bKash/Nagad TrxID or bank reference, verified by admin.
+  payment_method: z.enum(['bkash', 'nagad', 'bank']).optional().nullable(),
+  payment_ref: opt(120),
 });
 
 export const POST = handle(async (req: Request) => {
@@ -32,16 +38,21 @@ export const POST = handle(async (req: Request) => {
   // Price always comes from the database, never from the browser.
   // Ebook uses the ebook price; print / both use the printed copy price.
   const unit = (d.format === 'ebook' ? book?.price_minor : book?.print_price_minor ?? book?.price_minor) ?? 0;
-  const total = unit * d.quantity;
+  const pwyw = d.format === 'ebook' && d.amount_bdt != null && pwywActive();
+  const total = pwyw ? Math.round(d.amount_bdt! * 100) : unit * d.quantity;
+  // Free claim (৳0) is paid by definition, so admin can send the reading link right away.
+  const paymentStatus = pwyw && total === 0 ? 'paid' : 'unpaid';
   const delivery = d.format === 'ebook' ? 'not_required' : 'pending';
   const row = await one<{ id: string; order_no: string; created_at: string; book_title: string }>(
     `insert into preorders (book_id, book_title, full_name, phone, email, quantity, format, district, address, note, ip,
-                            unit_price_minor, total_minor, source, delivery_status)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning id, order_no, created_at, book_title`,
-    [bookId, d.book_title, d.full_name, d.phone, d.email, d.quantity, d.format, d.district, d.address, d.note, ip, unit, total, d.source, delivery],
+                            unit_price_minor, total_minor, source, delivery_status, payment_status, payment_method, payment_ref)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) returning id, order_no, created_at, book_title`,
+    [bookId, d.book_title, d.full_name, d.phone, d.email, d.quantity, d.format, d.district, d.address,
+     pwyw ? `[PWYW] ${d.note ?? ''}`.trim() : d.note, ip, unit, total, d.source, delivery, paymentStatus,
+     d.payment_ref ? d.payment_method ?? 'bkash' : null, d.payment_ref],
   );
   return NextResponse.json(
-    { ok: true, id: row!.id, order_no: `PO-${row!.order_no}`, created_at: row!.created_at, book_title: row!.book_title, quantity: d.quantity, total_minor: total, payment_status: 'unpaid', delivery_hours: 72 },
+    { ok: true, id: row!.id, order_no: `PO-${row!.order_no}`, created_at: row!.created_at, book_title: row!.book_title, quantity: d.quantity, total_minor: total, payment_status: paymentStatus, delivery_hours: 72 },
     { status: 201 },
   );
 });

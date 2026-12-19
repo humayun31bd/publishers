@@ -44,6 +44,12 @@ const T = {
   status: { bn: 'অবস্থা', en: 'Status' },
   unpaid: { bn: 'পেমেন্ট বাকি', en: 'Payment pending' },
   save: { bn: 'অর্ডার নম্বরটি সংরক্ষণ করুন।', en: 'Please keep your order number.' },
+  pwyw: { bn: '৫ জানুয়ারি ২০২৭ পর্যন্ত ইচ্ছা ও সামর্থ্য অনুযায়ী যেকোনো অঙ্ক দিয়ে পুরো ই-বুক পড়তে পারবেন। ন্যূনতম মূল্য নেই।', en: 'Until 5 Jan 2027 pay any amount you wish for the full eBook. No minimum.' },
+  yourPrice: { bn: 'আপনার পছন্দের মূল্য (৳)', en: 'Your price (৳)' },
+  method: { bn: 'পেমেন্ট মাধ্যম', en: 'Payment method' },
+  trx: { bn: 'ট্রানজেকশন আইডি (TrxID)', en: 'Transaction ID (TrxID)' },
+  trxHint: { bn: 'টাকা পাঠানোর পর TrxID দিন, যাচাইয়ের পর পড়ার লিংক পাঠানো হবে। ৳0 হলে খালি রাখুন।', en: 'Enter the TrxID after sending money. We verify it and send your reading link. Leave empty for ৳0.' },
+  paid: { bn: 'বিনামূল্যে নিশ্চিত', en: 'Free, confirmed' },
 } as const;
 
 const input = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-stone-700 dark:bg-stone-900';
@@ -56,6 +62,7 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
   const selBook = books.find((b) => b.id === bookSel);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState('');
+  const pwyw = Date.now() < new Date('2027-01-06T00:00:00+06:00').getTime();
   const [receipt, setReceipt] = useState<{ order_no?: string; created_at?: string; book_title?: string; quantity?: number; total_minor?: number } | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -77,6 +84,9 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
       note: get('note'),
       website: get('website'),
       source: buy ? 'buy_now' : 'preorder',
+      amount_bdt: format === 'ebook' && pwyw && get('amount_bdt') !== '' ? Number(get('amount_bdt')) : null,
+      payment_method: get('payment_method') || null,
+      payment_ref: get('payment_ref'),
     };
     const needsAddress = format !== 'ebook';
     if (!body.book_title || !body.full_name || !body.phone || (needsAddress && (!body.district || !body.address))) return setError(tx('required'));
@@ -111,7 +121,7 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
             <dt className="font-medium">{tx('book')}</dt><dd>{receipt?.book_title} × {receipt?.quantity ?? 1}</dd>
             {!!receipt?.total_minor && <><dt className="font-medium">{tx('total')}</dt><dd className="font-bold">৳{(receipt.total_minor / 100).toLocaleString()}</dd></>}
             <dt className="font-medium">{tx('delivery')}</dt><dd>{tx('within72')}</dd>
-            <dt className="font-medium">{tx('status')}</dt><dd><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{tx('unpaid')}</span></dd>
+            <dt className="font-medium">{tx('status')}</dt><dd><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{(receipt as any)?.payment_status === 'paid' ? tx('paid') : tx('unpaid')}</span></dd>
           </dl>
           <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{tx('payWarn')}</p>
           <PaymentDetails lang={lang} />
@@ -176,8 +186,28 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
               </label>
             </>
           ) : (
-            <p className="rounded-xl bg-violet-50 p-3 text-xs text-violet-900 dark:bg-violet-950/40 dark:text-violet-200 sm:col-span-2">💻 {tx('digitalHint')}</p>
+            <>
+              <p className="rounded-xl bg-violet-50 p-3 text-xs text-violet-900 dark:bg-violet-950/40 dark:text-violet-200 sm:col-span-2">💻 {tx('digitalHint')}</p>
+              {pwyw && (
+                <label className="space-y-1 sm:col-span-2">
+                  <span className="text-sm font-medium">{tx('yourPrice')}</span>
+                  <span className="block text-xs text-emerald-700">{tx('pwyw')}</span>
+                  <input name="amount_bdt" type="number" min={0} step="1" placeholder={selBook ? String((selBook.price_minor ?? 0) / 100) : ''} className={input} />
+                </label>
+              )}
+            </>
           )}
+          <label className="space-y-1">
+            <span className="text-sm font-medium">{tx('method')}</span>
+            <select name="payment_method" className={input} defaultValue="bkash">
+              <option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-sm font-medium">{tx('trx')}</span>
+            <input name="payment_ref" maxLength={120} className={input} />
+          </label>
+          <p className="-mt-2 text-xs text-stone-500 sm:col-span-2">{tx('trxHint')}</p>
           <label className="space-y-1 sm:col-span-2">
             <span className="text-sm font-medium">{tx('note')}</span>
             <textarea name="note" rows={2} maxLength={1000} className={input} />
