@@ -2,9 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
-body { @apply bg-stone-50 text-stone-900 antialiased transition-colors; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-light disabled:opacity-50; }
-.btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-brand px-4 py-2 text-sm font-medium text-brand hover:bg-brand/5 disabled:opacity-50; }
+/* Default palette (overridden per site from /admin/site). Space-separated RGB for Tailwind alpha. */
+:root { --ink: 11 18 32; --brand: 15 81 50; --gold: 201 162 39; --paper: 250 247 239; }
+
+body { @apply bg-stone-50 font-sans text-stone-900 antialiased transition-colors; }
+.site { @apply bg-paper; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2 text-sm font-medium tracking-wide text-white shadow-sm transition hover:brightness-110 disabled:opacity-50; }
+.btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-full border border-brand px-5 py-2 text-sm font-medium text-brand transition hover:bg-brand/5 disabled:opacity-50; }
+.btn-gold { @apply inline-flex items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-sm font-semibold tracking-wide text-ink shadow-lg shadow-gold/20 transition hover:brightness-110; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-7 py-3 text-sm font-medium tracking-wide text-white transition hover:border-gold hover:text-gold; }
+.eyebrow { @apply text-[11px] font-semibold uppercase tracking-luxe text-gold; }
+.hairline { @apply h-px w-16 bg-gradient-to-r from-gold to-transparent; }
+.display { @apply font-serif font-semibold leading-[1.1] tracking-tight; }
 .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50; }
 .btn-sm { @apply px-3 py-1.5 text-xs; }
 .input { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-brand focus:outline-none; }
@@ -15,7 +24,7 @@ body { @apply bg-stone-50 text-stone-900 antialiased transition-colors; }
 .table td { @apply px-3 py-2 align-middle; }
 
 /* ---- Dark theme ---- */
-.dark body { @apply bg-stone-950 text-stone-100; }
+.dark body, .dark .site { @apply bg-stone-950 text-stone-100; }
 .dark .card { @apply bg-stone-900 ring-stone-800; }
 .dark .input { @apply border-stone-700 bg-stone-900 text-stone-100 placeholder:text-stone-500; }
 .dark .btn-outline { @apply border-emerald-500 text-emerald-400 hover:bg-emerald-500/10; }

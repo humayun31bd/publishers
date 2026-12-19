@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { SubmitModal } from '@/components/SubmitModal';
 import { PreorderForm } from '@/components/PreorderForm';
+import { useSite } from '@/components/SiteProvider';
 import type { Lang } from '@/lib/i18n';
 
 type Book = { id: string; slug: string; title: string; subtitle?: string | null; cover_url?: string | null; price_minor: number; print_price_minor?: number | null; page_count: number; authors?: { pen_name?: string } };
@@ -74,62 +75,107 @@ function Cover({ b, className = '' }: { b: Book; className?: string }) {
 
 export default function HomeClient({ lang, authors, books, featured, preorderEnabled = false }: { lang: Lang; authors: any[]; books: Book[]; featured: Featured | null; preorderEnabled?: boolean }) {
   const [modal, setModal] = useState(false);
-  const L = (o: { bn: string; en: string }) => o[lang];
+  const site = useSite();
+  const S = site.sections;
+  const L = (o: { bn: string; en: string }) => o[lang] || o.bn;
   const tx = (k: keyof typeof T) => T[k][lang];
   const others = books.filter((b) => b.id !== featured?.id);
+  const heading = (eyebrow: string, title: string, href?: string, link?: string) => (
+    <div className="flex items-end justify-between gap-4">
+      <div className="space-y-3">
+        <div className="eyebrow">{eyebrow}</div>
+        <h2 className="display text-3xl text-ink dark:text-white md:text-4xl">{title}</h2>
+        <div className="hairline" />
+      </div>
+      {href && <Link href={href} className="shrink-0 text-sm font-medium text-ink/70 underline-offset-4 hover:text-gold hover:underline dark:text-white/70">{link}</Link>}
+    </div>
+  );
 
   return (
-    <div className="space-y-16 pb-12">
+    <div className="space-y-24 pb-12">
       <SubmitModal open={modal} onClose={() => setModal(false)} />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#14213D] via-[#1E293B] to-[#0E1525] p-8 text-white shadow-2xl md:p-16">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-96 w-96 rounded-full bg-brand/20 blur-3xl" />
-        <div className="relative z-10 max-w-2xl space-y-6">
-          <div className="inline-block rounded-full bg-[#B8913A]/20 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[#B8913A]">{tx('badge')}</div>
-          <h1 className="font-serif text-4xl font-bold leading-tight tracking-tight md:text-6xl">{tx('heroTitle')}</h1>
-          <p className="text-lg leading-relaxed text-stone-300">{tx('heroSub')}</p>
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <Link href="/books" className="rounded-xl bg-[#B8913A] px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-[#c9a227]">{tx('explore')}</Link>
-            <a href="/order" className="rounded-xl bg-white px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-stone-200">{tx('preorder')}</a>
-            {featured && featured.price_minor > 0 && <Link href={`/order?book=${featured.id}`} className="rounded-xl bg-emerald-600 px-6 py-3 font-medium text-white shadow-lg transition hover:bg-emerald-500">{tx('buyNow')}</Link>}
-            <button onClick={() => setModal(true)} className="rounded-xl border border-stone-400 px-6 py-3 font-medium text-white transition hover:bg-white/10">{tx('submit')}</button>
+      {/* Hero: full-bleed ink with gold glow and floating cover */}
+      <section className="relative -mx-4 -mt-6 overflow-hidden bg-ink text-white sm:-mx-6">
+        {site.hero.image_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={site.hero.image_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
+        )}
+        <div className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-gold/20 blur-[120px]" />
+        <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-brand/40 blur-[120px]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,.06)_1px,transparent_0)] [background-size:28px_28px]" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 py-20 md:grid-cols-[1.25fr_1fr] md:py-28">
+          <div className="space-y-8">
+            <div className="inline-flex items-center gap-3 rounded-full border border-gold/30 bg-white/5 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-luxe text-gold">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold" />{L(site.hero.badge)}
+            </div>
+            <h1 className="display text-4xl text-white md:text-6xl lg:text-7xl">{L(site.hero.title)}</h1>
+            <p className="max-w-xl text-lg leading-relaxed text-white/70">{L(site.hero.subtitle)}</p>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Link href={featured && featured.price_minor > 0 ? `/order?book=${featured.id}` : '/order'} className="btn-gold">{L(site.hero.primary_cta)} →</Link>
+              <Link href="/books" className="btn-ghost">{L(site.hero.secondary_cta)}</Link>
+              <button onClick={() => setModal(true)} className="text-sm font-medium text-white/60 underline-offset-4 transition hover:text-gold hover:underline">{tx('submit')}</button>
+            </div>
           </div>
+          {featured && (
+            <Link href={`/order?book=${featured.id}`} className="group relative mx-auto block w-full max-w-xs">
+              <div className="absolute -inset-6 rounded-[2rem] border border-gold/20" />
+              <div className="absolute -inset-12 rounded-[2.5rem] border border-gold/10" />
+              <Cover b={featured} className="relative aspect-[2/3] w-full rounded-lg shadow-luxe transition duration-700 group-hover:-translate-y-2 group-hover:rotate-[-1deg]" />
+              {featured.price_minor > 0 && (
+                <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-5 py-2 text-sm font-semibold text-ink shadow-xl">
+                  {tx('printPrice')} ৳{((featured.print_price_minor ?? featured.price_minor) / 100).toLocaleString()} <span className="text-gold">✦</span> {tx('ebookPrice')} ৳{(featured.price_minor / 100).toLocaleString()}
+                </div>
+              )}
+            </Link>
+          )}
         </div>
+        <div className="h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
       </section>
 
       {/* Pre-order entry form: hidden unless an admin enables it in /admin/settings */}
       {preorderEnabled && <PreorderForm lang={lang} defaultBookId={featured?.id} books={books.map((b) => ({ id: b.id, title: b.title, price_minor: b.price_minor, print_price_minor: b.print_price_minor }))} />}
 
+      {/* Trust strip */}
+      {S.trust && (
+        <section className="grid grid-cols-2 divide-x divide-y divide-ink/10 overflow-hidden rounded-2xl border border-ink/10 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-stone-900 sm:grid-cols-4 sm:divide-y-0">
+          {TRUST.map(([icon, title, sub]) => (
+            <div key={title.en} className="space-y-2 p-7 text-center">
+              <div className="text-2xl">{icon}</div>
+              <div className="font-serif text-lg font-semibold text-ink dark:text-white">{L(title)}</div>
+              <div className="text-xs uppercase tracking-widest text-stone-500">{L(sub)}</div>
+            </div>
+          ))}
+        </section>
+      )}
+
       {/* Featured book with chapter list */}
-      {featured && (
-        <section className="space-y-4">
-          <h2 className="font-serif text-2xl font-bold">{tx('featured')}</h2>
-          <div className="card grid gap-6 p-6 md:grid-cols-[200px_1fr]">
-            <Cover b={featured} className="aspect-[2/3] w-full rounded-xl shadow-lg" />
-            <div className="space-y-3">
-              <h3 className="font-serif text-2xl font-bold leading-snug">{featured.title}</h3>
-              {featured.subtitle && <p className="text-stone-600 dark:text-stone-300">{featured.subtitle}</p>}
-              <p className="text-sm text-stone-500">
-                {featured.authors?.pen_name} • {featured.toc.length} {tx('chapters')} • {featured.page_count} {tx('pages')}
+      {S.featured && featured && (
+        <section className="space-y-8">
+          {heading(tx('featured'), featured.title)}
+          <div className="grid gap-10 rounded-3xl bg-white p-8 shadow-luxe dark:bg-stone-900 md:grid-cols-[240px_1fr] md:p-12">
+            <Cover b={featured} className="aspect-[2/3] w-full rounded-lg shadow-2xl" />
+            <div className="space-y-5">
+              {featured.subtitle && <p className="font-serif text-xl italic text-stone-600 dark:text-stone-300">{featured.subtitle}</p>}
+              <p className="text-sm uppercase tracking-widest text-stone-500">
+                {featured.authors?.pen_name} · {featured.toc.length} {tx('chapters')} · {featured.page_count} {tx('pages')}
                 {featured.price_minor === 0 && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{tx('free')}</span>}
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {featured.price_minor === 0 ? (
                   <Link href={`/read/${featured.id}`} className="btn">{tx('readFree')}</Link>
                 ) : (
-                  <>
-                    <span className="self-center text-lg font-bold text-brand">{tx('printPrice')} ৳{((featured.print_price_minor ?? featured.price_minor) / 100).toLocaleString()} <span className="text-stone-400">•</span> {tx('ebookPrice')} ৳{(featured.price_minor / 100).toLocaleString()}</span>
-                    <Link href={`/order?book=${featured.id}`} className="btn">{tx('buyNow')}</Link>
-                  </>
+                  <Link href={`/order?book=${featured.id}`} className="btn">{tx('buyNow')}</Link>
                 )}
-                <Link href={`/books/${encodeURIComponent(featured.slug)}`} className="rounded-xl border px-4 py-2 text-sm font-medium hover:border-brand">{tx('details')}</Link>
+                <Link href={`/books/${encodeURIComponent(featured.slug)}`} className="btn-outline">{tx('details')}</Link>
               </div>
               <p className="text-xs text-stone-500">{tx('chapterHint')}</p>
-              <ol className="grid max-h-80 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
-                {featured.toc.map((c) => (
-                  <li key={c.id}>
-                    <Link href={`/read/${featured.id}?c=${c.id}`} className="block rounded-lg px-3 py-2 text-sm hover:bg-stone-100 dark:hover:bg-stone-800">{c.title}</Link>
+              <ol className="grid max-h-80 gap-px overflow-y-auto rounded-xl border border-ink/10 bg-ink/5 dark:border-white/10 sm:grid-cols-2">
+                {featured.toc.map((c, i) => (
+                  <li key={c.id} className="bg-white dark:bg-stone-900">
+                    <Link href={`/read/${featured.id}?c=${c.id}`} className="flex gap-3 px-4 py-3 text-sm transition hover:bg-paper hover:text-brand dark:hover:bg-stone-800">
+                      <span className="font-serif text-gold">{String(i + 1).padStart(2, '0')}</span>{c.title}
+                    </Link>
                   </li>
                 ))}
               </ol>
@@ -138,94 +184,85 @@ export default function HomeClient({ lang, authors, books, featured, preorderEna
         </section>
       )}
 
-      {/* Trust strip */}
-      <section className="grid grid-cols-2 gap-4 text-center sm:grid-cols-4">
-        {TRUST.map(([icon, title, sub]) => (
-          <div key={title.en} className="card space-y-1 p-5">
-            <div className="text-2xl">{icon}</div>
-            <div className="text-sm font-semibold">{L(title)}</div>
-            <div className="text-xs text-stone-500">{L(sub)}</div>
-          </div>
-        ))}
-      </section>
-
       {/* Catalogue */}
-      <section className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-bold">{tx('catalog')}</h2>
-          <Link href="/books" className="text-sm font-medium text-brand hover:underline">{tx('viewAll')}</Link>
-        </div>
-        {books.length === 0 ? (
-          <div className="card p-12 text-center text-stone-500">{tx('noBooks')}</div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {(others.length ? others : books).map((b) => (
-              <Link key={b.id} href={`/books/${encodeURIComponent(b.slug)}`} className="group space-y-2">
-                <Cover b={b} className="aspect-[2/3] w-full rounded-lg shadow transition group-hover:shadow-lg" />
-                <div className="line-clamp-2 text-sm font-medium group-hover:text-brand">{b.title}</div>
-                <div className="text-xs text-stone-500">{b.price_minor === 0 ? tx('free') : `৳${(b.price_minor / 100).toLocaleString()}`}</div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
+      {S.catalog && (
+        <section className="space-y-8">
+          {heading(lang === 'bn' ? 'সংগ্রহ' : 'Collection', tx('catalog'), '/books', tx('viewAll'))}
+          {books.length === 0 ? (
+            <div className="card p-12 text-center text-stone-500">{tx('noBooks')}</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
+              {(others.length ? others : books).map((b) => (
+                <Link key={b.id} href={`/books/${encodeURIComponent(b.slug)}`} className="group space-y-3">
+                  <Cover b={b} className="aspect-[2/3] w-full rounded-md shadow-lg transition duration-500 group-hover:-translate-y-1 group-hover:shadow-luxe" />
+                  <div className="line-clamp-2 font-serif text-lg font-semibold leading-snug group-hover:text-brand">{b.title}</div>
+                  <div className="text-xs uppercase tracking-widest text-gold">{b.price_minor === 0 ? tx('free') : `৳${(b.price_minor / 100).toLocaleString()}`}</div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Audience router */}
-      <section className="space-y-4">
-        <h2 className="text-center font-serif text-2xl font-bold">{tx('who')}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {AUDIENCE.map(([icon, href, title, sub]) => {
-            const inner = (
-              <>
-                <div className="text-3xl">{icon}</div>
-                <h3 className="font-semibold group-hover:text-brand">{L(title)}</h3>
-                <p className="text-sm text-stone-500">{L(sub)}</p>
-              </>
-            );
-            return href ? (
-              <Link key={title.en} href={href} className="card group space-y-2 p-6 transition hover:border-brand">{inner}</Link>
-            ) : (
-              <button key={title.en} onClick={() => setModal(true)} className="card group space-y-2 p-6 text-left transition hover:border-brand">{inner}</button>
-            );
-          })}
-        </div>
-      </section>
+      {S.audience && (
+        <section className="space-y-8">
+          <div className="space-y-3 text-center">
+            <div className="eyebrow">ARGG</div>
+            <h2 className="display text-3xl text-ink dark:text-white md:text-4xl">{tx('who')}</h2>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {AUDIENCE.map(([icon, href, title, sub]) => {
+              const inner = (
+                <>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-gold/40 text-2xl">{icon}</div>
+                  <h3 className="font-serif text-xl font-semibold text-ink group-hover:text-brand dark:text-white">{L(title)}</h3>
+                  <p className="text-sm leading-relaxed text-stone-500">{L(sub)}</p>
+                  <span className="text-sm text-gold transition group-hover:translate-x-1">→</span>
+                </>
+              );
+              const cls = 'group space-y-4 rounded-2xl border border-ink/10 bg-white p-7 text-left transition duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-luxe dark:border-white/10 dark:bg-stone-900';
+              return href ? <Link key={title.en} href={href} className={cls}>{inner}</Link> : <button key={title.en} onClick={() => setModal(true)} className={cls}>{inner}</button>;
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Author's journey */}
-      <section className="card space-y-6 bg-gradient-to-r from-emerald-950/10 via-brand/5 to-transparent p-8">
-        <div className="max-w-xl space-y-2">
-          <span className="text-xs font-semibold uppercase tracking-widest text-brand">{tx('journeyTag')}</span>
-          <h2 className="font-serif text-2xl font-bold">{tx('journeyTitle')}</h2>
-          <p className="text-sm text-stone-600 dark:text-stone-300">{tx('journeySub')}</p>
-        </div>
-        <div className="grid gap-4 text-center sm:grid-cols-3 md:grid-cols-6">
-          {STEPS.map(([step, desc]) => (
-            <div key={step.en} className="card space-y-1 bg-white p-4 dark:bg-stone-900">
-              <div className="text-sm font-semibold text-brand">{L(step)}</div>
-              <div className="text-xs text-stone-500">{L(desc)}</div>
+      {S.journey && (
+        <section className="relative -mx-4 overflow-hidden bg-ink px-6 py-20 text-white sm:-mx-6">
+          <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-gold/10 blur-[100px]" />
+          <div className="relative mx-auto max-w-7xl space-y-12">
+            <div className="max-w-2xl space-y-4">
+              <div className="eyebrow">{tx('journeyTag')}</div>
+              <h2 className="display text-3xl md:text-5xl">{tx('journeyTitle')}</h2>
+              <p className="text-white/60">{tx('journeySub')}</p>
             </div>
-          ))}
-        </div>
-        <div className="pt-2 text-center">
-          <button onClick={() => setModal(true)} className="btn">{tx('submitNow')}</button>
-        </div>
-      </section>
+            <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3 md:grid-cols-6">
+              {STEPS.map(([step, desc]) => (
+                <div key={step.en} className="space-y-2 bg-ink p-6">
+                  <div className="font-serif text-lg text-gold">{L(step)}</div>
+                  <div className="text-xs text-white/60">{L(desc)}</div>
+                </div>
+              ))}
+            </div>
+            <button onClick={() => setModal(true)} className="btn-gold">{tx('submitNow')} →</button>
+          </div>
+        </section>
+      )}
 
       {/* Authors */}
-      {authors.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-2xl font-bold">{tx('authorsTitle')}</h2>
-            <Link href="/authors" className="text-sm font-medium text-brand hover:underline">{tx('allAuthors')}</Link>
-          </div>
-          <div className="flex gap-4 overflow-x-auto pb-2">
+      {S.authors && authors.length > 0 && (
+        <section className="space-y-8">
+          {heading(lang === 'bn' ? 'কণ্ঠস্বর' : 'Voices', tx('authorsTitle'), '/authors', tx('allAuthors'))}
+          <div className="flex gap-6 overflow-x-auto pb-2">
             {authors.map((a: any) => (
-              <Link key={a.slug} href={`/authors/${a.slug}`} className="card w-28 shrink-0 p-3 text-center transition hover:border-brand">
-                <div className="mx-auto h-20 w-20 overflow-hidden rounded-full bg-stone-200 shadow">
+              <Link key={a.slug} href={`/authors/${a.slug}`} className="group w-32 shrink-0 text-center">
+                <div className="mx-auto h-28 w-28 overflow-hidden rounded-full bg-stone-200 ring-2 ring-gold/30 ring-offset-4 ring-offset-paper transition group-hover:ring-gold dark:ring-offset-stone-950">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {a.photo_url && <img src={a.photo_url} alt={a.pen_name} className="h-full w-full object-cover" />}
                 </div>
-                <div className="mt-2 truncate text-sm font-medium">{a.pen_name}{a.verified && <span className="ml-0.5 text-emerald-600">✓</span>}</div>
+                <div className="mt-3 truncate font-serif text-base font-semibold">{a.pen_name}{a.verified && <span className="ml-0.5 text-gold">✓</span>}</div>
               </Link>
             ))}
           </div>

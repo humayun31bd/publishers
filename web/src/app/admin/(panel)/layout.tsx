@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; icon: string; res: string }[] = [
   { href: '/admin/authors', label: 'Authors', icon: '✍️', res: 'authors' },
   { href: '/admin/publishers', label: 'Publishers', icon: '🏢', res: 'publishers' },
   { href: '/admin/users', label: 'Users & roles', icon: '👥', res: 'users' },
+  { href: '/admin/site', label: 'Website', icon: '🎨', res: 'site' },
   { href: '/admin/settings', label: 'Website features', icon: '⚙️', res: 'settings' },
 ];
 

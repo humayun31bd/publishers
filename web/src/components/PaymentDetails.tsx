@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Lang } from '@/lib/i18n';
+import { useSite } from '@/components/SiteProvider';
 
 /** Manual payment details shown wherever a reader pays for a book (pre-order and cart). */
 export const PAYMENT = {
@@ -34,6 +35,8 @@ function CopyBtn({ value, lang }: { value: string; lang: Lang }) {
 
 export function PaymentDetails({ lang = 'bn', className = '' }: { lang?: Lang; className?: string }) {
   const tx = (k: keyof typeof T) => T[k][lang];
+  const pay = useSite().payment;
+  const PAYMENT = { bank: { name: pay.bank_name, branch: pay.bank_branch, holder: pay.bank_holder, account: pay.bank_account }, bkash: { number: pay.bkash } };
   const row = (label: string, value: string, copy = false) => (
     <div className="flex flex-wrap items-center justify-between gap-2 py-1">
       <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
@@ -58,7 +61,7 @@ export function PaymentDetails({ lang = 'bn', className = '' }: { lang?: Lang; c
         </div>
         <div className="rounded-xl bg-white/70 p-3 dark:bg-stone-900/60">
           <h4 className="mb-1 font-semibold">📱 {tx('bkash')}</h4>
-          <dl>{row('bKash', PAYMENT.bkash.number, true)}</dl>
+          <dl>{row('bKash', PAYMENT.bkash.number, true)}{pay.nagad && row('Nagad', pay.nagad, true)}</dl>
           <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">{tx('sendMoney')}</p>
         </div>
       </div>
