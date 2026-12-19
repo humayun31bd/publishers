@@ -16,7 +16,7 @@ const T = {
     en: 'From Helpless Individual to Distinct Unity of the Collective Strength. We turn individual manuscripts into meticulously edited, signed, and distributed works of lasting value.',
   },
   explore: { bn: 'বইগুলো দেখুন', en: 'Explore Our Books' },
-  preorder: { bn: 'প্রি-অর্ডার করুন', en: 'Pre-order Now' },
+  preorder: { bn: 'বই অর্ডার করুন', en: 'Order Book' },
   submit: { bn: 'পাণ্ডুলিপি জমা দিন', en: 'Submit Your Manuscript' },
   featured: { bn: 'নির্বাচিত বই', en: 'Featured Book' },
   readFree: { bn: 'বিনামূল্যে পড়ুন', en: 'Read free' },
@@ -91,7 +91,7 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
           <p className="text-lg leading-relaxed text-stone-300">{tx('heroSub')}</p>
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link href="/books" className="rounded-xl bg-[#B8913A] px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-[#c9a227]">{tx('explore')}</Link>
-            <a href="#preorder" className="rounded-xl bg-white px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-stone-200">{tx('preorder')}</a>
+            <a href="/order" className="rounded-xl bg-white px-6 py-3 font-medium text-stone-950 shadow-lg transition hover:bg-stone-200">{tx('preorder')}</a>
             {featured && featured.price_minor > 0 && <Link href={`/order?book=${featured.id}`} className="rounded-xl bg-emerald-600 px-6 py-3 font-medium text-white shadow-lg transition hover:bg-emerald-500">{tx('buyNow')}</Link>}
             <button onClick={() => setModal(true)} className="rounded-xl border border-stone-400 px-6 py-3 font-medium text-white transition hover:bg-white/10">{tx('submit')}</button>
           </div>
@@ -121,7 +121,6 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
                   <>
                     <span className="self-center text-lg font-bold text-brand">{tx('printPrice')} ৳{((featured.print_price_minor ?? featured.price_minor) / 100).toLocaleString()} <span className="text-stone-400">•</span> {tx('ebookPrice')} ৳{(featured.price_minor / 100).toLocaleString()}</span>
                     <Link href={`/order?book=${featured.id}`} className="btn">{tx('buyNow')}</Link>
-                    <a href="#preorder" className="rounded-xl border px-4 py-2 text-sm font-medium hover:border-brand">{tx('preorder')}</a>
                   </>
                 )}
                 <Link href={`/books/${encodeURIComponent(featured.slug)}`} className="rounded-xl border px-4 py-2 text-sm font-medium hover:border-brand">{tx('details')}</Link>

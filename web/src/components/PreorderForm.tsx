@@ -31,7 +31,7 @@ const T = {
   district: { bn: 'জেলা', en: 'District' },
   address: { bn: 'ডেলিভারি ঠিকানা', en: 'Delivery address' },
   note: { bn: 'মন্তব্য (ঐচ্ছিক)', en: 'Note (optional)' },
-  submit: { bn: 'প্রি-অর্ডার করুন', en: 'Place Pre-order' },
+  submit: { bn: 'বই অর্ডার করুন', en: 'Order Book' },
   sending: { bn: 'পাঠানো হচ্ছে...', en: 'Sending...' },
   thanks: { bn: 'ধন্যবাদ! আপনার প্রি-অর্ডার গ্রহণ করা হয়েছে। শীঘ্রই আমরা যোগাযোগ করব।', en: 'Thank you! Your pre-order was received. We will contact you shortly.' },
   again: { bn: 'আরেকটি অর্ডার', en: 'Another order' },
