@@ -28,7 +28,7 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
   const ghost = 'block rounded-full border border-brand/40 p-3 text-center font-medium text-brand transition hover:bg-brand/5 dark:text-emerald-300';
 
   return (
-    <div className="-mx-4 -mt-6 bg-paper pb-10 text-ink dark:bg-stone-950 dark:text-stone-100 sm:-mx-6">
+    <div className="bleed -mt-6 bg-paper pb-10 text-ink dark:bg-stone-950 dark:text-stone-100">
       {b?.cover_url && (
         <header className="relative overflow-hidden bg-ink py-12">
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/25 blur-[110px]" />

@@ -96,7 +96,7 @@ export default function HomeClient({ lang, authors, books, featured, preorderEna
       <SubmitModal open={modal} onClose={() => setModal(false)} />
 
       {/* Hero: full-bleed ink with gold glow and floating cover */}
-      <section className="relative -mx-4 -mt-6 overflow-hidden bg-ink text-white sm:-mx-6">
+      <section className="bleed relative -mt-6 overflow-hidden bg-ink text-white">
         {site.hero.image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={site.hero.image_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
@@ -104,7 +104,7 @@ export default function HomeClient({ lang, authors, books, featured, preorderEna
         <div className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-gold/20 blur-[120px]" />
         <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-brand/40 blur-[120px]" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,.06)_1px,transparent_0)] [background-size:28px_28px]" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 py-20 md:grid-cols-[1.25fr_1fr] md:py-28">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-[1.25fr_1fr] md:py-28">
           <div className="space-y-8">
             <div className="inline-flex items-center gap-3 rounded-full border border-gold/30 bg-white/5 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-luxe text-gold">
               <span className="h-1.5 w-1.5 rounded-full bg-gold" />{L(site.hero.badge)}
@@ -230,7 +230,7 @@ export default function HomeClient({ lang, authors, books, featured, preorderEna
 
       {/* Author's journey */}
       {S.journey && (
-        <section className="relative -mx-4 overflow-hidden bg-ink px-6 py-20 text-white sm:-mx-6">
+        <section className="bleed relative overflow-hidden bg-ink px-6 py-20 text-white">
           <div className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full bg-gold/10 blur-[100px]" />
           <div className="relative mx-auto max-w-7xl space-y-12">
             <div className="max-w-2xl space-y-4">
