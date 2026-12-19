@@ -2,7 +2,7 @@ import { HttpError, requireUser, type SessionUser } from './auth';
 import { one, q } from './db';
 
 export type Role = 'reader' | 'author' | 'publisher' | 'editor' | 'admin';
-export type Resource = 'dashboard' | 'books' | 'authors' | 'publishers' | 'users' | 'orders' | 'audit';
+export type Resource = 'dashboard' | 'books' | 'authors' | 'publishers' | 'users' | 'orders' | 'audit' | 'settings';
 export type Action = 'read' | 'create' | 'update' | 'delete' | 'publish';
 
 /**
@@ -19,6 +19,7 @@ const MATRIX: Record<Role, Partial<Record<Resource, Partial<Record<Action, true 
     users: { read: true, create: true, update: true, delete: true },
     orders: { read: true, create: true, update: true }, // create = import from Google Sheets/CSV
     audit: { read: true },
+    settings: { read: true, update: true },
   },
   editor: {
     dashboard: { read: true },

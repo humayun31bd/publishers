@@ -35,6 +35,7 @@ const T = {
   sending: { bn: 'পাঠানো হচ্ছে...', en: 'Sending...' },
   thanks: { bn: 'ধন্যবাদ! আপনার প্রি-অর্ডার গ্রহণ করা হয়েছে। শীঘ্রই আমরা যোগাযোগ করব।', en: 'Thank you! Your pre-order was received. We will contact you shortly.' },
   again: { bn: 'আরেকটি অর্ডার', en: 'Another order' },
+  buyThanks: { bn: 'ধন্যবাদ! আপনার অর্ডার গ্রহণ করা হয়েছে। পেমেন্ট যাচাইয়ের পর আমরা যোগাযোগ করব।', en: 'Thank you! Your order was received. We will contact you after verifying payment.' },
   required: { bn: 'প্রয়োজনীয় ঘর পূরণ করুন (নাম, মোবাইল, জেলা, ঠিকানা)', en: 'Please fill the required fields (name, mobile, district, address)' },
   orderNo: { bn: 'অর্ডার নং', en: 'Order #' },
   orderDate: { bn: 'অর্ডারের তারিখ', en: 'Order date' },
@@ -114,7 +115,7 @@ export function PreorderForm({ lang, books, defaultBookId, mode = 'preorder' }: 
 
       {state === 'done' ? (
         <div className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
-          <p className="text-lg font-semibold">✅ {tx('thanks')}</p>
+          <p className="text-lg font-semibold">✅ {tx(buy ? 'buyThanks' : 'thanks')}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="font-medium">{tx('orderNo')}</dt><dd className="font-mono text-base font-bold">{receipt?.order_no ?? '-'}</dd>
             <dt className="font-medium">{tx('orderDate')}</dt><dd>{new Date(receipt?.created_at ?? Date.now()).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</dd>

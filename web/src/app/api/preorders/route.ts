@@ -4,6 +4,7 @@ import { one } from '@/lib/db';
 import { handle } from '@/lib/http';
 import { rateLimit } from '@/lib/rate-limit';
 import { pwywActive } from '@/lib/pwyw';
+import { getFlag } from '@/lib/settings';
 
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
 
@@ -32,6 +33,9 @@ export const POST = handle(async (req: Request) => {
   if (!rateLimit(`preorder:${ip}`, 5, 10 * 60_000)) return NextResponse.json({ error: 'Too many requests, please try later' }, { status: 429 });
   const d = PreOrder.parse(await req.json());
   if (d.website) return NextResponse.json({ ok: true }); // silently drop bots
+  if (d.source === 'preorder' && !(await getFlag('preorder_enabled'))) {
+    return NextResponse.json({ error: 'প্রি-অর্ডার এখন বন্ধ। অনুগ্রহ করে /order পেজ থেকে বই অর্ডার করুন।' }, { status: 403 });
+  }
   let bookId = d.book_id ?? null;
   const book = bookId ? await one<{ price_minor: number; print_price_minor: number | null }>('select price_minor, print_price_minor from books where id = $1', [bookId]) : null;
   if (!book) bookId = null;

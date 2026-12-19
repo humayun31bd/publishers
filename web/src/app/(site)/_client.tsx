@@ -72,7 +72,7 @@ function Cover({ b, className = '' }: { b: Book; className?: string }) {
   );
 }
 
-export default function HomeClient({ lang, authors, books, featured }: { lang: Lang; authors: any[]; books: Book[]; featured: Featured | null }) {
+export default function HomeClient({ lang, authors, books, featured, preorderEnabled = false }: { lang: Lang; authors: any[]; books: Book[]; featured: Featured | null; preorderEnabled?: boolean }) {
   const [modal, setModal] = useState(false);
   const L = (o: { bn: string; en: string }) => o[lang];
   const tx = (k: keyof typeof T) => T[k][lang];
@@ -98,8 +98,8 @@ export default function HomeClient({ lang, authors, books, featured }: { lang: L
         </div>
       </section>
 
-      {/* Pre-order entry form */}
-      <PreorderForm lang={lang} defaultBookId={featured?.id} books={books.map((b) => ({ id: b.id, title: b.title, price_minor: b.price_minor, print_price_minor: b.print_price_minor }))} />
+      {/* Pre-order entry form: hidden unless an admin enables it in /admin/settings */}
+      {preorderEnabled && <PreorderForm lang={lang} defaultBookId={featured?.id} books={books.map((b) => ({ id: b.id, title: b.title, price_minor: b.price_minor, print_price_minor: b.print_price_minor }))} />}
 
       {/* Featured book with chapter list */}
       {featured && (
