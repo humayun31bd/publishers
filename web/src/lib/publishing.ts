@@ -3,9 +3,15 @@ import { HttpError } from './auth';
 import { normalizeBangla, paginate, splitChapters } from './paginate';
 import { savePrivate } from './storage';
 import { hashBook, hashChapter, signHash } from './signature';
+import { autoBijoyToUnicode } from './bijoy';
+
+/** Extracts plain text and converts any legacy Bijoy (SutonnyMJ) paragraphs to Unicode. */
+export async function extractText(name: string, buf: Buffer): Promise<string> {
+  return autoBijoyToUnicode(await extractRaw(name, buf)).text;
+}
 
 /** Extracts plain text from an uploaded manuscript (.docx, .pdf, .txt, .md). */
-export async function extractText(name: string, buf: Buffer): Promise<string> {
+async function extractRaw(name: string, buf: Buffer): Promise<string> {
   const n = name.toLowerCase();
   if (n.endsWith('.docx')) {
     const mammoth = await import('mammoth');
