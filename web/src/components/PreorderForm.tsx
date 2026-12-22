@@ -45,7 +45,7 @@ const T = {
   status: { bn: 'অবস্থা', en: 'Status' },
   unpaid: { bn: 'পেমেন্ট বাকি', en: 'Payment pending' },
   save: { bn: 'অর্ডার নম্বরটি সংরক্ষণ করুন।', en: 'Please keep your order number.' },
-  pwyw: { bn: '৫ জানুয়ারি ২০২৭ পর্যন্ত ইচ্ছা ও সামর্থ্য অনুযায়ী যেকোনো অঙ্ক দিয়ে পুরো ই-বুক পড়তে পারবেন। ন্যূনতম মূল্য নেই।', en: 'Until 5 Jan 2027 pay any amount you wish for the full eBook. No minimum.' },
+  pwyw: { bn: '৫ জানুয়ারি ২০২৭ পর্যন্ত ইচ্ছা ও সামর্থ্য অনুযায়ী যেকোনো অঙ্ক দিয়ে পুরো ই-বুক পড়তে পারবেন।', en: 'Until 5 Jan 2027 pay any amount you wish for the full eBook.' },
   yourPrice: { bn: 'আপনার পছন্দের মূল্য (৳)', en: 'Your price (৳)' },
   method: { bn: 'পেমেন্ট মাধ্যম', en: 'Payment method' },
   trx: { bn: 'ট্রানজেকশন আইডি (TrxID)', en: 'Transaction ID (TrxID)' },

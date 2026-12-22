@@ -49,7 +49,7 @@ export default function Cart() {
       </div>
       {!!data.items.length && pwyw && (
         <div className="card space-y-2 p-4">
-          <div className="text-sm">৫ জানুয়ারি ২০২৭ পর্যন্ত ইচ্ছা ও সামর্থ্য অনুযায়ী যেকোনো অঙ্ক দিয়ে পুরো ই-বুক পড়তে পারবেন। ন্যূনতম মূল্য নেই।</div>
+          <div className="text-sm">৫ জানুয়ারি ২০২৭ পর্যন্ত ইচ্ছা ও সামর্থ্য অনুযায়ী যেকোনো অঙ্ক দিয়ে পুরো ই-বুক পড়তে পারবেন।</div>
           <label className="flex items-center gap-2 text-sm">আপনার পছন্দের মূল্য ৳
             <input type="number" min={0} step="1" className="w-32 rounded border px-2 py-1" placeholder={String(data.total_minor / 100)} value={amt} onChange={(e) => setAmt(e.target.value)} />
           </label>

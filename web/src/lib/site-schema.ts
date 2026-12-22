@@ -19,7 +19,7 @@ export const DEFAULT_CONTENT = {
   },
   announcement: {
     enabled: true,
-    text: l('৫ জানুয়ারি ২০২৭ পর্যন্ত ইচ্ছামতো মূল্যে পুরো ই-বুক পড়ুন। ন্যূনতম মূল্য নেই।', 'Until 5 Jan 2027, read the full eBook for any price you choose. No minimum.'),
+    text: l('৫ জানুয়ারি ২০২৭ পর্যন্ত ইচ্ছামতো মূল্যে পুরো ই-বুক পড়ুন।', 'Until 5 Jan 2027, read the full eBook for any price you choose.'),
     link: '/order',
   },
   hero: {
@@ -33,7 +33,7 @@ export const DEFAULT_CONTENT = {
   offer: {
     enabled: true,
     ebook_title: l('ই-বুক', 'eBook'),
-    ebook_text: l('৫ জানুয়ারি ২০২৭ পর্যন্ত নিজের পছন্দমতো যেকোনো অঙ্ক দিয়ে পুরো ই-বুক পড়ুন। ন্যূনতম মূল্য নেই।', 'Until 5 Jan 2027 read the full eBook for any amount you wish. No minimum.'),
+    ebook_text: l('৫ জানুয়ারি ২০২৭ পর্যন্ত নিজের পছন্দমতো যেকোনো অঙ্ক দিয়ে পুরো ই-বুক পড়ুন।', 'Until 5 Jan 2027 read the full eBook for any amount you wish.'),
     print_title: l('ছাপা বই', 'Printed book'),
     intro: l('প্রিয় পাঠক, বইটি পড়ার আমন্ত্রণ রইল। পড়ে আপনার মতামত জানালে কৃতজ্ঞ থাকব। ভালো লাগলে পরিচিতদের সঙ্গেও শেয়ার করবেন।', 'Dear reader, you are invited to read this book. We would be grateful for your feedback, and please share it if you like it.'),
   },
